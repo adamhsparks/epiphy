@@ -3,7 +3,7 @@
 #' @keywords internal
 #------------------------------------------------------------------------------#
 is.wholenumber <- function(x, tol = .Machine$double.eps^0.5) {
-    return(abs(x - round(x)) < tol)
+  return(abs(x - round(x)) < tol)
 }
 
 #------------------------------------------------------------------------------#
@@ -17,12 +17,12 @@ epiphy_env$epsilon <- 1e-7
 #' @export
 #------------------------------------------------------------------------------#
 droplevels.list <- function(x, except = NULL, ...) {
-    ix <- vapply(x, is.factor, logical(1L))
-    if (!is.null(except)) {
-        ix[except] <- FALSE
-    }
-    x[ix] <- lapply(x[ix], droplevels)
-    x
+  ix <- vapply(x, is.factor, logical(1L))
+  if (!is.null(except)) {
+    ix[except] <- FALSE
+  }
+  x[ix] <- lapply(x[ix], droplevels)
+  x
 }
 
 #------------------------------------------------------------------------------#
@@ -42,8 +42,7 @@ droplevels.list <- function(x, except = NULL, ...) {
 #' @export
 #------------------------------------------------------------------------------#
 logit <- function(x, rev = FALSE) {
-    if (!rev) log(x / (1 - x))
-    else      1 / (1 + exp(-x))
+  if (!rev) log(x / (1 - x)) else 1 / (1 + exp(-x))
 }
 
 #------------------------------------------------------------------------------#
@@ -51,8 +50,7 @@ logit <- function(x, rev = FALSE) {
 #' @export
 #------------------------------------------------------------------------------#
 probit <- function(x, rev = FALSE) {
-    if (!rev) qnorm(x)
-    else      pnorm(x)
+  if (!rev) qnorm(x) else pnorm(x)
 }
 
 #------------------------------------------------------------------------------#
@@ -60,8 +58,7 @@ probit <- function(x, rev = FALSE) {
 #' @export
 #------------------------------------------------------------------------------#
 cloglog <- function(x, rev = FALSE) {
-    if (!rev) log(-log(1 - x))
-    else      1 - exp(-exp(x))
+  if (!rev) log(-log(1 - x)) else 1 - exp(-exp(x))
 }
 
 #------------------------------------------------------------------------------#
@@ -81,28 +78,34 @@ cloglog <- function(x, rev = FALSE) {
 # not exported currently
 #------------------------------------------------------------------------------#
 llrtest <- function(random, aggregated) {
-    llval_random     <- logLik(random)
-    llval_aggregated <- logLik(aggregated)
-    if (llval_aggregated < llval_random) {
-        warning(paste0("logLik value is lower for aggregated model than for ",
-                       "random model.\nCheck function arguments."))
-    }
-    value <- 2 * (llval_aggregated[[1]] - llval_random[[1]]) # [[1]] (or [1]) to only keep the ll value (not attributes)
-    df    <- attr(llval_aggregated, "df") - attr(llval_random, "df") # Should be 1
-    pval  <- pchisq(value, df, lower.tail = FALSE)
-    chisq <- qchisq(pval, df)
+  llval_random <- logLik(random)
+  llval_aggregated <- logLik(aggregated)
+  if (llval_aggregated < llval_random) {
+    warning(paste0(
+      "logLik value is lower for aggregated model than for ",
+      "random model.\nCheck function arguments."
+    ))
+  }
+  value <- 2 * (llval_aggregated[[1]] - llval_random[[1]]) # [[1]] (or [1]) to only keep the ll value (not attributes)
+  df <- attr(llval_aggregated, "df") - attr(llval_random, "df") # Should be 1
+  pval <- pchisq(value, df, lower.tail = FALSE)
+  chisq <- qchisq(pval, df)
 
-    tab <- matrix(rep(NA, 8), nrow = 2)
-    dimnames(tab) <- list(c("random :", "aggregated :"),
-                          c("LogLik", "Df", "Chisq", "Pr(>Chisq)"))
-    tab[, 1]  <- c(llval_random, llval_aggregated)
-    tab[2, 2] <- df
-    tab[2, 3] <- value
-    tab[2, 4] <- pval
-    title <- "Likelihood ratio test\n"
-    structure(as.data.frame(tab),
-              heading = title, # heading must be an attribute.
-              class = c("anova", "data.frame"))
+  tab <- matrix(rep(NA, 8), nrow = 2)
+  dimnames(tab) <- list(
+    c("random :", "aggregated :"),
+    c("LogLik", "Df", "Chisq", "Pr(>Chisq)")
+  )
+  tab[, 1] <- c(llval_random, llval_aggregated)
+  tab[2, 2] <- df
+  tab[2, 3] <- value
+  tab[2, 4] <- pval
+  title <- "Likelihood ratio test\n"
+  structure(
+    as.data.frame(tab),
+    heading = title, # heading must be an attribute.
+    class = c("anova", "data.frame")
+  )
 }
 
 
@@ -133,58 +136,63 @@ llrtest <- function(random, aggregated) {
 # http://stats.stackexchange.com/questions/27033/in-r-given-an-output-from-optim-with-a-hessian-matrix-how-to-calculate-paramet
 # http://stats.stackexchange.com/questions/68080/basic-question-about-fisher-information-matrix-and-relationship-to-hessian-and-s
 
-
-
-
 #------------------------------------------------------------------------------#
 # Estimate extra coef, based on deltamethod
 # @export
 #------------------------------------------------------------------------------#
-estimate_param <- function(model, expr, type = c("t", "norm"), as_list = FALSE) { # as_list... NOT USED. List uniquement pour estimate mean / trouver autre nom
-    # NEW !!!
-    type <- match.arg(type)
-    #expr_call <- substitute(expr) ## TODO: Non, parce que dans ce cas,on retrouve le call passé via expr (e.g. ".bquote(...)")
-    formula_call <- deparse(expr, width.cutoff = 500)
-    formula_call <- as.formula(paste0("~", formula_call))
-    # END NEW !!!
-    # resFormula <- as.formula(paste0("~", deparse(expr)))
-    coefs <- coef(model)
-    envir <- list2env(setNames(as.list(coefs), paste0("x", 1:length(coefs))))
+estimate_param <- function(
+  model,
+  expr,
+  type = c("t", "norm"),
+  as_list = FALSE
+) {
+  # as_list... NOT USED. List uniquement pour estimate mean / trouver autre nom
+  # NEW !!!
+  type <- match.arg(type)
+  #expr_call <- substitute(expr) ## TODO: Non, parce que dans ce cas,on retrouve le call passé via expr (e.g. ".bquote(...)")
+  formula_call <- deparse(expr, width.cutoff = 500)
+  formula_call <- as.formula(paste0("~", formula_call))
+  # END NEW !!!
+  # resFormula <- as.formula(paste0("~", deparse(expr)))
+  coefs <- coef(model)
+  envir <- list2env(setNames(as.list(coefs), paste0("x", 1:length(coefs))))
 
-    res      <- list()
-    res$est  <- eval(expr, envir)
-    res$se   <- msm::deltamethod(formula_call, coef(model), vcov(model))
-    res$tval <- res$est / res$se
-    res$pval <- ifelse((type == "t"), ## faire une condition plus intelligente (t and norm)
-                         2 * pt(abs(res$tval), df.residual(model), lower.tail = FALSE), # TODO: df.residual with smle???
-                         2 * pnorm(abs(res$tval), lower.tail = FALSE))
+  res <- list()
+  res$est <- eval(expr, envir)
+  res$se <- msm::deltamethod(formula_call, coef(model), vcov(model))
+  res$tval <- res$est / res$se
+  res$pval <- ifelse(
+    (type == "t"), ## faire une condition plus intelligente (t and norm)
+    2 * pt(abs(res$tval), df.residual(model), lower.tail = FALSE), # TODO: df.residual with smle???
+    2 * pnorm(abs(res$tval), lower.tail = FALSE)
+  )
 
-    # (1) Renvoyer les bons noms : par exemple:
-    # Estimate Std. Error   z value        Pr(z)
-    # ou
-    # Estimate Std. Error t value Pr(>|t|)
+  # (1) Renvoyer les bons noms : par exemple:
+  # Estimate Std. Error   z value        Pr(z)
+  # ou
+  # Estimate Std. Error t value Pr(>|t|)
 
-    # (2) Renvoyer sous forme de matrix si demandé
+  # (2) Renvoyer sous forme de matrix si demandé
 
-    # (3) Vectorialisé si plusieurs paramètres demandés,
-    # eg. estimate_param(model, list(Ar = bquote(.(log_base)^x1),
-    #                                ar = bquote(.(log_base)^x1 * .(n)^(-x2))))
+  # (3) Vectorialisé si plusieurs paramètres demandés,
+  # eg. estimate_param(model, list(Ar = bquote(.(log_base)^x1),
+  #                                ar = bquote(.(log_base)^x1 * .(n)^(-x2))))
 
-    res
+  res
 }
 
 estimate_param_ <- function(model, expr_name, type = c("t", "norm")) {
-    type <- match.arg(type)
-    expr <- as.name(expr_name)
-    browser()
-    estimate_param(model, expr, type)
+  type <- match.arg(type)
+  expr <- as.name(expr_name)
+  browser()
+  estimate_param(model, expr, type)
 }
 
 
 # mat: existing mat of parameters
 # new_param: list of new params
 rbind_param <- function(base_mat, new_param) {
-    rbind(base_mat, do.call(rbind, lapply(new_param, unlist)))
+  rbind(base_mat, do.call(rbind, lapply(new_param, unlist)))
 }
 
 
@@ -218,68 +226,74 @@ rbind_param <- function(base_mat, new_param) {
 # Following function used in power_law and spatial-hier
 # Get formatted observational variables
 get_fmt_obs <- function(list, type = c("count", "incidence")) {
-    type <- match.arg(type)
-    switch (type,
-        "count" = {
-            lapply(list, function(obj) {
-                data_all  <- map_data(obj)[["i"]]
-                data_noNA <- data_all[complete.cases(data_all)]
-                if (length(data_noNA) < length(data_all)) {
-                    warning("Missing cases were dropped.")
-                }
-                data_noNA
-            })
-        },
-        "incidence" = {
-            lapply(list, function(obj) {
-                mapped_data <- map_data(obj)
-                data_all    <- data.frame(p = mapped_data[["i"]] / mapped_data[["n"]],
-                                          n = mapped_data[["n"]])
-                data_noNA   <- data_all[complete.cases(data_all), ]
-                if (nrow(data_noNA) < nrow(data_all)) {
-                    warning("Missing cases were dropped.")
-                }
-                data_noNA
-            })
+  type <- match.arg(type)
+  switch(
+    type,
+    "count" = {
+      lapply(list, function(obj) {
+        data_all <- map_data(obj)[["i"]]
+        data_noNA <- data_all[complete.cases(data_all)]
+        if (length(data_noNA) < length(data_all)) {
+          warning("Missing cases were dropped.")
         }
-    )
+        data_noNA
+      })
+    },
+    "incidence" = {
+      lapply(list, function(obj) {
+        mapped_data <- map_data(obj)
+        data_all <- data.frame(
+          p = mapped_data[["i"]] / mapped_data[["n"]],
+          n = mapped_data[["n"]]
+        )
+        data_noNA <- data_all[complete.cases(data_all), ]
+        if (nrow(data_noNA) < nrow(data_all)) {
+          warning("Missing cases were dropped.")
+        }
+        data_noNA
+      })
+    }
+  )
 }
 
 
 # utils used in mle-factory.R:
 get_param_name_from_body <- function(f) {
-    regex <- "param[\\[]{1,2}\"(.+?)\"[\\]]" # .+?: interogation mark: mean non-greedy behavior (Perl-compatible)
-    f <- deparse(body(f))
-    m <- gregexpr(regex, f, perl = TRUE)
-    s <- regmatches(f, m)
-    unique(unlist(lapply(s, function(ss) {
-        if (length(ss) > 0) {
-            gsub(regex, "\\1", ss, perl = TRUE)
-        }
-    })))
+  regex <- "param[\\[]{1,2}\"(.+?)\"[\\]]" # .+?: interogation mark: mean non-greedy behavior (Perl-compatible)
+  f <- deparse(body(f))
+  m <- gregexpr(regex, f, perl = TRUE)
+  s <- regmatches(f, m)
+  unique(unlist(lapply(s, function(ss) {
+    if (length(ss) > 0) {
+      gsub(regex, "\\1", ss, perl = TRUE)
+    }
+  })))
 }
 
 # always lower, start and upper,
 # need documentation
 fmt_init <- function(data, name, ..., bounds) {
-    calling_env <- parent.frame()
-    dots <- list(...)
-    res <- do.call(rbind, lapply(setNames(name, name), function(val) {
-        if (!is.null(call <- dots[[val]])) {
-            names(call) <- c("", "lower", "start", "upper")
-            res <- eval(call, envir = calling_env)
-            # Checks:
-            if (res["start"] < res["lower"]) res["start"] <- res["lower"]
-            if (res["start"] > res["upper"]) res["start"] <- res["upper"]
-            if (!bounds) res["start"] else res
-        }
-    }))
-    as.data.frame(res)
+  calling_env <- parent.frame()
+  dots <- list(...)
+  res <- do.call(
+    rbind,
+    lapply(setNames(name, name), function(val) {
+      if (!is.null(call <- dots[[val]])) {
+        names(call) <- c("", "lower", "start", "upper")
+        res <- eval(call, envir = calling_env)
+        # Checks:
+        if (res["start"] < res["lower"]) res["start"] <- res["lower"]
+        if (res["start"] > res["upper"]) res["start"] <- res["upper"]
+        if (!bounds) res["start"] else res
+      }
+    })
+  )
+  as.data.frame(res)
 }
 
 tocamel <- function(x) {
-    # source: https://stackoverflow.com/questions/6364783/capitalize-the-first-letter-of-both-words-in-a-two-word-string
-    gsub("(^|[[:space:]])([[:alpha:]])", "\\1\\U\\2", x, perl=TRUE)
+  # source: https://stackoverflow.com/questions/6364783/capitalize-the-first-letter-of-both-words-in-a-two-word-string
+  gsub("(^|[[:space:]])([[:alpha:]])", "\\1\\U\\2", x, perl = TRUE)
 }
 
 
@@ -287,43 +301,43 @@ tocamel <- function(x) {
 # TODO: to move to somewhere else?
 #------------------------------------------------------------------------------#
 chisq.test2 <- function(x, p, n_est, df, rescale.p = FALSE, ...) {
-
-    if (missing(n_est) && missing(df)) {
-        res <- stats::chisq.test(x = x, p = p, rescale.p = rescale.p, ...)
-        res$data.name <- deparse(substitute(x))
-        res
-    } else {
-        if (!missing(n_est) && !missing(df)) {
-            stop("n_est or df must be provided, not both at the same time.")
-        }
-        if (!missing(n_est)) df <- length(x) - n_est - 1
-        n <- sum(x)
-        if (abs(sum(p) - 1) > sqrt(.Machine$double.eps)) {
-            if (rescale.p) p <- p/sum(p)
-            else stop("Probabilities must sum to 1.")
-        }
-        E <- n * p
-        V <- n * p * (1 - p)
-        statistic <- sum((x - E)^2/E)
-        pVal <- pchisq(statistic, df = df, lower.tail = FALSE)
-        names(statistic) <- "X-squared"
-        names(df) <- "df"
-        names(E) <- names(x)
-        if (any(E < 5)) warning("Chi-squared approximation may be incorrect.")
-        structure(list(statistic = statistic,
-                       parameter = df,
-                       p.value = pVal,
-                       method = "Chi-squared goodness-of-fit with intrinsic null hypothesis",
-                       data.name = deparse(substitute(x)),
-                       observed = x,
-                       expected = E,
-                       residuals = (x - E)/sqrt(E),
-                       stdres = (x - E)/sqrt(V)),
-                  class = "htest")
+  if (missing(n_est) && missing(df)) {
+    res <- stats::chisq.test(x = x, p = p, rescale.p = rescale.p, ...)
+    res$data.name <- deparse(substitute(x))
+    res
+  } else {
+    if (!missing(n_est) && !missing(df)) {
+      stop("n_est or df must be provided, not both at the same time.")
     }
+    if (!missing(n_est)) df <- length(x) - n_est - 1
+    n <- sum(x)
+    if (abs(sum(p) - 1) > sqrt(.Machine$double.eps)) {
+      if (rescale.p) p <- p / sum(p) else stop("Probabilities must sum to 1.")
+    }
+    E <- n * p
+    V <- n * p * (1 - p)
+    statistic <- sum((x - E)^2 / E)
+    pVal <- pchisq(statistic, df = df, lower.tail = FALSE)
+    names(statistic) <- "X-squared"
+    names(df) <- "df"
+    names(E) <- names(x)
+    if (any(E < 5)) warning("Chi-squared approximation may be incorrect.")
+    structure(
+      list(
+        statistic = statistic,
+        parameter = df,
+        p.value = pVal,
+        method = "Chi-squared goodness-of-fit with intrinsic null hypothesis",
+        data.name = deparse(substitute(x)),
+        observed = x,
+        expected = E,
+        residuals = (x - E) / sqrt(E),
+        stdres = (x - E) / sqrt(V)
+      ),
+      class = "htest"
+    )
+  }
 }
-
-
 
 
 #------------------------------------------------------------------------------#
@@ -331,18 +345,18 @@ chisq.test2 <- function(x, p, n_est, df, rescale.p = FALSE, ...) {
 # data = vector, data.Frame or matrix
 # order is important!!
 get_std_named_df <- function(data, name) {
-    if (is.data.frame(data) && all(name %in% colnames(data))) {
-        # If it's already a std data frame (with potentially more columns that
-        # only in name)
-        data
-    } else {
-        stopifnot(all(sapply(data, is.numeric)))
-        stopifnot(is.character(name))
-        stopifnot(NCOL(data) == length(name))
-        # Coerce to data.frame if it is a vector for instance
-        data <- data.frame(data)
-        setNames(data, name[1: ncol(data)])
-    }
+  if (is.data.frame(data) && all(name %in% colnames(data))) {
+    # If it's already a std data frame (with potentially more columns that
+    # only in name)
+    data
+  } else {
+    stopifnot(all(sapply(data, is.numeric)))
+    stopifnot(is.character(name))
+    stopifnot(NCOL(data) == length(name))
+    # Coerce to data.frame if it is a vector for instance
+    data <- data.frame(data)
+    setNames(data, name[1:ncol(data)])
+  }
 }
 
 
@@ -358,21 +372,19 @@ as.long.data.frame <- function(x, ...) UseMethod("as.long.data.frame")
 #' @method as.long.data.frame matrix
 #------------------------------------------------------------------------------#
 as.long.data.frame.matrix <- function(x, col_names = c("x", "y", "z"), ...) {
-    id <- c(TRUE, TRUE)
-    if (!is.null(dimnames(x))) {
-        id <- vapply(dimnames(x), is.null, logical(1L))
-    }
-    dimnames(x)[id] <- list(seq_len(dim(x)[1L]), seq_len(dim(x)[2L]))[id]
-    x <- as.data.frame(as.table(x))
-    x[1:2] <- lapply(x[1:2], function(y) as.numeric(levels(y))[y])
-    colnames(x) <- col_names
-    x
+  id <- c(TRUE, TRUE)
+  if (!is.null(dimnames(x))) {
+    id <- vapply(dimnames(x), is.null, logical(1L))
+  }
+  dimnames(x)[id] <- list(seq_len(dim(x)[1L]), seq_len(dim(x)[2L]))[id]
+  x <- as.data.frame(as.table(x))
+  x[1:2] <- lapply(x[1:2], function(y) as.numeric(levels(y))[y])
+  colnames(x) <- col_names
+  x
 }
 
 
-
 #==============================================================================#
-
 
 #------------------------------------------------------------------------------#
 #' Retrieve vector or array indices
@@ -425,33 +437,25 @@ ind2sub <- base::arrayInd
 # Inspired by:
 # http://tipstrickshowtos.blogspot.com/2010/02/fast-replacement-for-sub2ind.html
 sub2ind <- function(sub, .dim) {
-    if (!is.matrix(sub)) {
-        sub <- matrix(sub, nrow = 1L)
-    }
-    stopifnot(ncol(sub) == length(.dim))
-    nr <- nrow(sub)
-    if (any(sub < 1L) || (any(sub > matrix(rep(.dim, each = nr), nrow = nr)))) {
-        stop("Error: subscript out of bounds.")
-    }
-    ind <- apply(sub, 1L, function(coord) {
-        sum(vapply(seq_len(length(coord)), function(k) {
-            if (k == 1L) x <- coord[k]
-            else         x <- (coord[k] - 1L) * prod(.dim[1L:(k-1L)])
-            x
-        }, numeric(1L)))
-    })
-    storage.mode(ind) <- "integer"
-    ind
+  if (!is.matrix(sub)) {
+    sub <- matrix(sub, nrow = 1L)
+  }
+  stopifnot(ncol(sub) == length(.dim))
+  nr <- nrow(sub)
+  if (any(sub < 1L) || (any(sub > matrix(rep(.dim, each = nr), nrow = nr)))) {
+    stop("Error: subscript out of bounds.")
+  }
+  ind <- apply(sub, 1L, function(coord) {
+    sum(vapply(
+      seq_len(length(coord)),
+      function(k) {
+        if (k == 1L) x <- coord[k] else
+          x <- (coord[k] - 1L) * prod(.dim[1L:(k - 1L)])
+        x
+      },
+      numeric(1L)
+    ))
+  })
+  storage.mode(ind) <- "integer"
+  ind
 }
-
-
-
-
-
-
-
-
-
-
-
-

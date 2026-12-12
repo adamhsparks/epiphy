@@ -116,28 +116,34 @@ NULL
 #'
 #' @export
 #------------------------------------------------------------------------------#
-agg_index <- function(x, method = c("fisher", "lloyd", "morisita"),
-                      flavor = c("count", "incidence"), n = NULL, ...) {
-    call   <- match.call() # TODO: Not yet used.
-    flavor <- match.arg(flavor)
-    method <- match.arg(method)
-    switch (method,
-        "fisher"   = fisher(x, flavor = flavor, n = n, ...),
-        "lloyd"    = lloyd(x, ...),
-        "morisita" = morisita(x, flavor = flavor, n = n, ...),
-        stop("No such method.")
-    )
+agg_index <- function(
+  x,
+  method = c("fisher", "lloyd", "morisita"),
+  flavor = c("count", "incidence"),
+  n = NULL,
+  ...
+) {
+  call <- match.call() # TODO: Not yet used.
+  flavor <- match.arg(flavor)
+  method <- match.arg(method)
+  switch(
+    method,
+    "fisher" = fisher(x, flavor = flavor, n = n, ...),
+    "lloyd" = lloyd(x, ...),
+    "morisita" = morisita(x, flavor = flavor, n = n, ...),
+    stop("No such method.")
+  )
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 print.agg_index <- function(x, ...) {
-    cat(x$name, ":\n", sep ="")
-    if (!is.null(x$flavor)) {
-        cat("(Version for ", x$flavor, " data)\n", sep = "")
-    }
-    cat(formatC(x$index), "\n", sep = "")
+  cat(x$name, ":\n", sep = "")
+  if (!is.null(x$flavor)) {
+    cat("(Version for ", x$flavor, " data)\n", sep = "")
+  }
+  cat(formatC(x$index), "\n", sep = "")
 }
 
 #------------------------------------------------------------------------------#
@@ -147,62 +153,76 @@ fisher <- function(x, ...) UseMethod("fisher")
 
 #------------------------------------------------------------------------------#
 fisher.default <- function(x, flavor = c("count", "incidence"), n = NULL, ...) {
-    # TODO: Think about the revisited version (section 9.4.6, page 244, Madden
-    # et al, 2007), Incidence: D = s_y^2 / s_{bin}^2
-    call <- match.call() # TODO: Not yet used.
-    stopifnot(is.numeric(x))
-    flavor <- match.arg(flavor)
-    if (!is.null(n) && !any(is.na(n))) {
-        # Force "incidence" flavor if n is provided.
-        flavor <- "incidence"
+  # TODO: Think about the revisited version (section 9.4.6, page 244, Madden
+  # et al, 2007), Incidence: D = s_y^2 / s_{bin}^2
+  call <- match.call() # TODO: Not yet used.
+  stopifnot(is.numeric(x))
+  flavor <- match.arg(flavor)
+  if (!is.null(n) && !any(is.na(n))) {
+    # Force "incidence" flavor if n is provided.
+    flavor <- "incidence"
+  }
+  x <- na.omit(x)
+  N <- length(x) # Number of sampling units.
+  switch(
+    flavor,
+    "count" = {
+      m <- mean(x)
+      v <- var(x)
+      res <- v / m
+    },
+    "incidence" = {
+      stopifnot(!is.null(n) && !any(is.na(n)))
+      n <- unique(n)
+      if (length(n) != 1)
+        stop(
+          "Current implementation only deals ",
+          "with equal size sampling units.",
+          call. = FALSE
+        )
+      if (!(n > 1))
+        stop(
+          "The number of individuals per sampling ",
+          " unit ('n') must be > 1.",
+          call. = FALSE
+        )
+      stopifnot(all(x <= n))
+      m <- mean(x / n)
+      v <- var(x / n)
+      # in terms of proportions:
+      res <- v / (m * (1 - m) / n)
+      # in terms of numbers of diseased individuals per sampling unit:
+      #res <- var(d) / (n * m * (1 - m)))
+      # TODO: to check (Madden et al 2007, Turechek et al 2011)...
+      # Anyway, I prefer "in terms of proportions" because p and v are
+      # homogeneous in this case.
     }
-    x <- na.omit(x)
-    N <- length(x) # Number of sampling units.
-    switch (flavor,
-        "count" = {
-            m <- mean(x)
-            v <- var(x)
-            res <- v / m
-        },
-        "incidence" = {
-            stopifnot(!is.null(n) && !any(is.na(n)))
-            n <- unique(n)
-            if (length(n) != 1) stop("Current implementation only deals ",
-                                       "with equal size sampling units.",
-                                     call. = FALSE)
-            if (!(n > 1)) stop("The number of individuals per sampling ",
-                                " unit ('n') must be > 1.",
-                               call. = FALSE)
-            stopifnot(all(x <= n))
-            m <- mean(x / n)
-            v <- var(x / n)
-            # in terms of proportions:
-            res <- v / (m * (1 - m) / n)
-            # in terms of numbers of diseased individuals per sampling unit:
-            #res <- var(d) / (n * m * (1 - m)))
-            # TODO: to check (Madden et al 2007, Turechek et al 2011)...
-            # Anyway, I prefer "in terms of proportions" because p and v are
-            # homogeneous in this case.
-        }
-    )
-    structure(list(index  = res,
-                   name   = "Fisher's index of dispersion",
-                   flavor = flavor,
-                   N      = N,
-                   n      = n),
-              class = c("fisher", "agg_index"))
+  )
+  structure(
+    list(
+      index = res,
+      name = "Fisher's index of dispersion",
+      flavor = flavor,
+      N = N,
+      n = n
+    ),
+    class = c("fisher", "agg_index")
+  )
 }
 
 #------------------------------------------------------------------------------#
 fisher.count <- function(x, ...) {
-    fisher.default(map_data(x)[["i"]], flavor = "count")
+  fisher.default(map_data(x)[["i"]], flavor = "count")
 }
 
 #------------------------------------------------------------------------------#
 fisher.incidence <- function(x, ...) {
-    mapped_data <- map_data(x)
-    fisher.default(mapped_data[["i"]], flavor = "incidence",
-                   n = mapped_data[["n"]])
+  mapped_data <- map_data(x)
+  fisher.default(
+    mapped_data[["i"]],
+    flavor = "incidence",
+    n = mapped_data[["n"]]
+  )
 }
 
 #------------------------------------------------------------------------------#
@@ -212,34 +232,39 @@ lloyd <- function(x, type, ...) UseMethod("lloyd")
 
 #------------------------------------------------------------------------------#
 lloyd.default <- function(x, type = c("patchiness", "mean-crowding"), ...) {
-    call <- match.call() # TODO: Not yet used.
-    stopifnot(is.numeric(x))
-    type <- match.arg(type)
-    x <- na.omit(x)
-    m <- mean(x)
-    v <- var(x)
-    mc <- m + ((v / m) - 1)
-    switch (type,
-            "patchiness"    = {
-                name <- "Lloyd's index of patchiness"
-                res  <- mc / m
-            },
-            "mean-crowding" = {
-                name <- "Lloyd's mean crowding"
-                res  <- mc
-            }
-    )
-    structure(list(index  = res,
-                   name   = name,
-                   flavor = NULL,
-                   N      = length(x), # Number of sampling units.
-                   n      = NULL),
-              class = c("lloyd", "agg_index"))
+  call <- match.call() # TODO: Not yet used.
+  stopifnot(is.numeric(x))
+  type <- match.arg(type)
+  x <- na.omit(x)
+  m <- mean(x)
+  v <- var(x)
+  mc <- m + ((v / m) - 1)
+  switch(
+    type,
+    "patchiness" = {
+      name <- "Lloyd's index of patchiness"
+      res <- mc / m
+    },
+    "mean-crowding" = {
+      name <- "Lloyd's mean crowding"
+      res <- mc
+    }
+  )
+  structure(
+    list(
+      index = res,
+      name = name,
+      flavor = NULL,
+      N = length(x), # Number of sampling units.
+      n = NULL
+    ),
+    class = c("lloyd", "agg_index")
+  )
 }
 
 #------------------------------------------------------------------------------#
 lloyd.count <- function(x, type = c("patchiness", "mean-crowding"), ...) {
-    lloyd.default(map_data(x)[["i"]], type = type, ...)
+  lloyd.default(map_data(x)[["i"]], type = type, ...)
 }
 
 #------------------------------------------------------------------------------#
@@ -248,53 +273,72 @@ lloyd.count <- function(x, type = c("patchiness", "mean-crowding"), ...) {
 morisita <- function(x, ...) UseMethod("morisita")
 
 #------------------------------------------------------------------------------#
-morisita.default <- function(x, flavor = c("count", "incidence"), n = NULL, ...) {
-    call <- match.call() # TODO: Not yet used.
-    stopifnot(is.numeric(x))
-    flavor <- match.arg(flavor)
-    if (!is.null(n) && !any(is.na(n))) {
-        # Force "incidence" flavor if n is provided.
-        flavor <- "incidence"
+morisita.default <- function(
+  x,
+  flavor = c("count", "incidence"),
+  n = NULL,
+  ...
+) {
+  call <- match.call() # TODO: Not yet used.
+  stopifnot(is.numeric(x))
+  flavor <- match.arg(flavor)
+  if (!is.null(n) && !any(is.na(n))) {
+    # Force "incidence" flavor if n is provided.
+    flavor <- "incidence"
+  }
+  x <- na.omit(x)
+  N <- length(x) # Number of sampling units.
+  tot <- sum(x) # Total number of individuals over all the sampling units.
+  res <- N * sum(x * (x - 1)) / (tot * (tot - 1))
+  switch(
+    flavor,
+    "count" = {
+      # Do no more calculation.
+    },
+    "incidence" = {
+      stopifnot(!is.null(n) && !any(is.na(n)))
+      n <- unique(n)
+      if (length(n) != 1)
+        stop(
+          "Current implementation only deals ",
+          "with equal size sampling units.",
+          call. = FALSE
+        )
+      if (!(n > 1))
+        stop(
+          "The number of individuals per sampling ",
+          " unit ('n') must be > 1.",
+          call. = FALSE
+        )
+      stopifnot(all(x <= n))
+      res <- res * (n - 1 / N) / (n - 1)
     }
-    x <- na.omit(x)
-    N <- length(x) # Number of sampling units.
-    tot <- sum(x)  # Total number of individuals over all the sampling units.
-    res <- N * sum(x * (x - 1)) / (tot * (tot - 1))
-    switch(flavor,
-            "count" = {
-                # Do no more calculation.
-            },
-            "incidence" = {
-                stopifnot(!is.null(n) && !any(is.na(n)))
-                n <- unique(n)
-                if (length(n) != 1) stop("Current implementation only deals ",
-                                         "with equal size sampling units.",
-                                         call. = FALSE)
-                if (!(n > 1)) stop("The number of individuals per sampling ",
-                                   " unit ('n') must be > 1.",
-                                   call. = FALSE)
-                stopifnot(all(x <= n))
-                res <- res * (n - 1/N) / (n - 1)
-            }
-    )
-    structure(list(index  = res,
-                   name   = "Morisita's coefficient of dispersion",
-                   flavor = flavor,
-                   N      = N,
-                   n      = n),
-              class = c("morisita", "agg_index"))
+  )
+  structure(
+    list(
+      index = res,
+      name = "Morisita's coefficient of dispersion",
+      flavor = flavor,
+      N = N,
+      n = n
+    ),
+    class = c("morisita", "agg_index")
+  )
 }
 
 #------------------------------------------------------------------------------#
 morisita.count <- function(x, ...) {
-    morisita.default(map_data(x)[["i"]], flavor = "count")
+  morisita.default(map_data(x)[["i"]], flavor = "count")
 }
 
 #------------------------------------------------------------------------------#
 morisita.incidence <- function(x, ...) {
-    mapped_data <- map_data(x)
-    morisita.default(mapped_data[["i"]], flavor = "incidence",
-                     n = mapped_data[["n"]])
+  mapped_data <- map_data(x)
+  morisita.default(
+    mapped_data[["i"]],
+    flavor = "incidence",
+    n = mapped_data[["n"]]
+  )
 }
 
 #==============================================================================#
@@ -360,24 +404,29 @@ chisq.test.default <- function(x, ...) stats::chisq.test(x, ...)
 #' @export
 #------------------------------------------------------------------------------#
 chisq.test.fisher <- function(x, ...) {
-    call  <- match.call() # TODO: Not yet used.
-    dname <- deparse(substitute(x))
-    N     <- x[["N"]]
-    df    <- N - 1
-    stat  <- df * x[["index"]]
-    pval  <- pchisq(stat, df, lower.tail = FALSE)
-    structure(list(
-        statistic = c("X-squared" = stat),
-        parameter = c("df" = df),
-        p.value   = pval,
-        method    = paste0("Chi-squared test for (N - 1)*index ",
-                           "following a chi-squared distribution (df = N - 1)"),
-        data.name = dname
-        #observed =,
-        #expected =,
-        #residuals =,
-        #stdres =
-    ), class = "htest")
+  call <- match.call() # TODO: Not yet used.
+  dname <- deparse(substitute(x))
+  N <- x[["N"]]
+  df <- N - 1
+  stat <- df * x[["index"]]
+  pval <- pchisq(stat, df, lower.tail = FALSE)
+  structure(
+    list(
+      statistic = c("X-squared" = stat),
+      parameter = c("df" = df),
+      p.value = pval,
+      method = paste0(
+        "Chi-squared test for (N - 1)*index ",
+        "following a chi-squared distribution (df = N - 1)"
+      ),
+      data.name = dname
+      #observed =,
+      #expected =,
+      #residuals =,
+      #stdres =
+    ),
+    class = "htest"
+  )
 }
 
 #------------------------------------------------------------------------------#
@@ -431,14 +480,13 @@ z.test <- function(x, ...) UseMethod("z.test")
 #' @export
 #------------------------------------------------------------------------------#
 z.test.default <- function(x, ...) {
-    # TODO:
-    # if (!requireNamespace("snse", quietly = TRUE)) {
-    #     stop("snse needed for this function to work. Please install it.",
-    #          call. = FALSE)
-    # }
-    # snse::z.test(x, ...)
-    stop("No method implemented for this kind of data.",
-         call. = FALSE)
+  # TODO:
+  # if (!requireNamespace("snse", quietly = TRUE)) {
+  #     stop("snse needed for this function to work. Please install it.",
+  #          call. = FALSE)
+  # }
+  # snse::z.test(x, ...)
+  stop("No method implemented for this kind of data.", call. = FALSE)
 }
 
 #------------------------------------------------------------------------------#
@@ -446,59 +494,68 @@ z.test.default <- function(x, ...) {
 #' @method z.test fisher
 #' @export
 #------------------------------------------------------------------------------#
-z.test.fisher <- function(x, alternative = c("two.sided", "less", "greater"),
-                          conf.level = 0.95, ...) {
-    call        <- match.call() # TODO: Not yet used.
-    dname       <- deparse(substitute(x))
-    alternative <- match.arg(alternative)
-    N           <- x[["N"]]
-    switch (x[["flavor"]],
-            "count" = {
-                # From Moradi-Vajargah et al. (2011)
-                # TODO: To double-check. Try to find the original paper!
-                stat <- sqrt(2 * (N - 1) * x[["index"]]) - sqrt(2 * (N - 1) - 1)
-            },
-            "incidence" = {
-                # From Sun and Madden (1997):
-                n <- x[["n"]]
-                stat <- (x[["index"]] - 1) / (sqrt(2 * (1 - 1/n) / (N - 1)))
-            }
-    )
-    switch(alternative,
-           "two.sided" = {
-               pval <- 2 * pnorm(abs(stat), lower.tail = FALSE)
-               # TODO: Confidence interval
-               #alpha <- 1 - conf.level
-               #cint <- c(stat * stderr - qnorm((1 - alpha/2)) * stderr,
-               #          stat * stderr + qnorm((1 - alpha/2)) * stderr)
-           },
-           "less" = {
-               pval <- pnorm(stat)
-               # TODO: Confidence interval
-               #cint <- c(-Inf, stat * stderr + qnorm(conf.level) * stderr)
-           },
-           "greater" = {
-               pval <- pnorm(stat, lower.tail = FALSE)
-               # TODO: Confidence interval
-               #cint <- c(stat * stderr - qnorm(conf.level) * stderr, Inf)
-           }
-    )
-    #TODO: attr(cint, "conf.level") <- conf.level
-    structure(list(
-        statistic = c("z" = stat),
-        #parameter =,
-        p.value   = pval,
-        #TODO: conf.int  = cint,
-        #TODO: estimate =,
-        #TODO: null.value = 0,
-        alternative = alternative,
-        method    = "One-sample z-test",
-        data.name = dname
-        #observed =,
-        #expected =,
-        #residuals =,
-        #stdres =
-    ), class = "htest")
+z.test.fisher <- function(
+  x,
+  alternative = c("two.sided", "less", "greater"),
+  conf.level = 0.95,
+  ...
+) {
+  call <- match.call() # TODO: Not yet used.
+  dname <- deparse(substitute(x))
+  alternative <- match.arg(alternative)
+  N <- x[["N"]]
+  switch(
+    x[["flavor"]],
+    "count" = {
+      # From Moradi-Vajargah et al. (2011)
+      # TODO: To double-check. Try to find the original paper!
+      stat <- sqrt(2 * (N - 1) * x[["index"]]) - sqrt(2 * (N - 1) - 1)
+    },
+    "incidence" = {
+      # From Sun and Madden (1997):
+      n <- x[["n"]]
+      stat <- (x[["index"]] - 1) / (sqrt(2 * (1 - 1 / n) / (N - 1)))
+    }
+  )
+  switch(
+    alternative,
+    "two.sided" = {
+      pval <- 2 * pnorm(abs(stat), lower.tail = FALSE)
+      # TODO: Confidence interval
+      #alpha <- 1 - conf.level
+      #cint <- c(stat * stderr - qnorm((1 - alpha/2)) * stderr,
+      #          stat * stderr + qnorm((1 - alpha/2)) * stderr)
+    },
+    "less" = {
+      pval <- pnorm(stat)
+      # TODO: Confidence interval
+      #cint <- c(-Inf, stat * stderr + qnorm(conf.level) * stderr)
+    },
+    "greater" = {
+      pval <- pnorm(stat, lower.tail = FALSE)
+      # TODO: Confidence interval
+      #cint <- c(stat * stderr - qnorm(conf.level) * stderr, Inf)
+    }
+  )
+  #TODO: attr(cint, "conf.level") <- conf.level
+  structure(
+    list(
+      statistic = c("z" = stat),
+      #parameter =,
+      p.value = pval,
+      #TODO: conf.int  = cint,
+      #TODO: estimate =,
+      #TODO: null.value = 0,
+      alternative = alternative,
+      method = "One-sample z-test",
+      data.name = dname
+      #observed =,
+      #expected =,
+      #residuals =,
+      #stdres =
+    ),
+    class = "htest"
+  )
 }
 
 #------------------------------------------------------------------------------#
@@ -553,31 +610,33 @@ calpha.test <- function(x, ...) UseMethod("calpha.test")
 #' @export
 #------------------------------------------------------------------------------#
 calpha.test.fisher <- function(x, ...) {
-    call  <- match.call() # TODO: Not yet used.
-    dname <- deparse(substitute(x))
-    N     <- x[["N"]]
-    switch (x[["flavor"]],
-            "count" = {
-                stop("No calpha.test for count data.",
-                     call. = FALSE)
-            },
-            "incidence" = {
-                n <- x[["n"]]
-                stat <- ((n * (N - 1) * x[["index"]]) - (N * n)) /
-                    sqrt(2 * N * n * (n - 1)) # a one-sided test in the sens that...
-            }
-    )
-    pval <- 2 * pnorm(abs(stat), lower.tail = FALSE)
-    structure(list(
-        statistic = c("z" = stat),
-        #parameter =,
-        p.value   = pval,
-        method    = "C(alpha) test",
-        data.name = dname
-        #observed =,
-        #expected =,
-        #residuals =,
-        #stdres =
-    ), class = "htest")
-
+  call <- match.call() # TODO: Not yet used.
+  dname <- deparse(substitute(x))
+  N <- x[["N"]]
+  switch(
+    x[["flavor"]],
+    "count" = {
+      stop("No calpha.test for count data.", call. = FALSE)
+    },
+    "incidence" = {
+      n <- x[["n"]]
+      stat <- ((n * (N - 1) * x[["index"]]) - (N * n)) /
+        sqrt(2 * N * n * (n - 1)) # a one-sided test in the sens that...
+    }
+  )
+  pval <- 2 * pnorm(abs(stat), lower.tail = FALSE)
+  structure(
+    list(
+      statistic = c("z" = stat),
+      #parameter =,
+      p.value = pval,
+      method = "C(alpha) test",
+      data.name = dname
+      #observed =,
+      #expected =,
+      #residuals =,
+      #stdres =
+    ),
+    class = "htest"
+  )
 }

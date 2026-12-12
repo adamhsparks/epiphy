@@ -64,52 +64,85 @@
 #' @export
 #------------------------------------------------------------------------------#
 dbetabinom <- function(x, size, prob, theta, shape1, shape2, log = FALSE) {
-    list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
-    lpmf <- rep(-Inf, length(x))
-    if (!all(int <- is.wholenumber(x))) {
-        call <- match.call()
-        warning(paste0("In ", deparse(call), " : non-integer x = ",
-                       eval(call$x)[!int], "\n"), call. = FALSE)
-    }
-    lpmf[int] <- lchoose(size, x[int]) +
-        lbeta(x[int] + shape1, size - x[int] + shape2) -
-        lbeta(shape1, shape2)
-    if (log) lpmf else exp(lpmf)
-}
-
-#------------------------------------------------------------------------------#
-#' @rdname BetaBinomial
-#' @export
-#------------------------------------------------------------------------------#
-pbetabinom <- function(q, size, prob, theta, shape1, shape2, lower.tail = TRUE,
-                       log.p = FALSE) {
-    # TODO: Double-check.
-    list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
-    q <- trunc(q)
-    p <- sapply(q, function(x)
-        sum(vapply(0:x, dbetabinom, FUN.VALUE = numeric(1L), size = size,
-                   shape1 = shape1, shape2 = shape2)))
-    if (!lower.tail) p <- 1 - p
-    if (log.p) log(p) else p
-}
-
-#------------------------------------------------------------------------------#
-#' @rdname BetaBinomial
-#' @export
-#------------------------------------------------------------------------------#
-qbetabinom <- function(p, size, prob, theta, shape1, shape2, lower.tail = TRUE,
-                       log.p = FALSE) {
+  list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
+  lpmf <- rep(-Inf, length(x))
+  if (!all(int <- is.wholenumber(x))) {
     call <- match.call()
-    list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
-    if (log.p) p <- exp(p)
-    q <- sapply(p, function(x) {
-        if (0 > x | x > 1) return(NaN)
-        y <- 0
-        while (x > pbetabinom(y, size = size, shape1 = shape1, shape2 = shape2))
-            y <- y + 1
-        y
-    })
-    if (lower.tail) q else size - q
+    warning(
+      paste0(
+        "In ",
+        deparse(call),
+        " : non-integer x = ",
+        eval(call$x)[!int],
+        "\n"
+      ),
+      call. = FALSE
+    )
+  }
+  lpmf[int] <- lchoose(size, x[int]) +
+    lbeta(x[int] + shape1, size - x[int] + shape2) -
+    lbeta(shape1, shape2)
+  if (log) lpmf else exp(lpmf)
+}
+
+#------------------------------------------------------------------------------#
+#' @rdname BetaBinomial
+#' @export
+#------------------------------------------------------------------------------#
+pbetabinom <- function(
+  q,
+  size,
+  prob,
+  theta,
+  shape1,
+  shape2,
+  lower.tail = TRUE,
+  log.p = FALSE
+) {
+  # TODO: Double-check.
+  list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
+  q <- trunc(q)
+  p <- sapply(
+    q,
+    function(x)
+      sum(vapply(
+        0:x,
+        dbetabinom,
+        FUN.VALUE = numeric(1L),
+        size = size,
+        shape1 = shape1,
+        shape2 = shape2
+      ))
+  )
+  if (!lower.tail) p <- 1 - p
+  if (log.p) log(p) else p
+}
+
+#------------------------------------------------------------------------------#
+#' @rdname BetaBinomial
+#' @export
+#------------------------------------------------------------------------------#
+qbetabinom <- function(
+  p,
+  size,
+  prob,
+  theta,
+  shape1,
+  shape2,
+  lower.tail = TRUE,
+  log.p = FALSE
+) {
+  call <- match.call()
+  list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
+  if (log.p) p <- exp(p)
+  q <- sapply(p, function(x) {
+    if (0 > x | x > 1) return(NaN)
+    y <- 0
+    while (x > pbetabinom(y, size = size, shape1 = shape1, shape2 = shape2))
+      y <- y + 1
+    y
+  })
+  if (lower.tail) q else size - q
 }
 
 #------------------------------------------------------------------------------#
@@ -117,26 +150,24 @@ qbetabinom <- function(p, size, prob, theta, shape1, shape2, lower.tail = TRUE,
 #' @export
 #------------------------------------------------------------------------------#
 rbetabinom <- function(n, size, prob, theta, shape1, shape2) {
-    list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
-    rbinom(n, size = size, prob = rbeta(n, shape1 = shape1, shape2 = shape2))
+  list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
+  rbinom(n, size = size, prob = rbeta(n, shape1 = shape1, shape2 = shape2))
 }
 
 #------------------------------------------------------------------------------#
 #' @keywords internal
 #------------------------------------------------------------------------------#
-check_betabinom <- function(prob, theta, shape1, shape2) {#, env) {
-    pair1 <- pair2 <- FALSE
-    if (!missing(prob) && !missing(theta)) pair1 <- TRUE
-    if (!missing(shape1) && !missing(shape2)) pair2 <- TRUE
-    if (!xor(pair1, pair2)) {
-        stop("(prob, theta) or (shape1, shape2) must be specified.")
-    }
-    if (pair1) {
-        shape1 <- prob / theta
-        shape2 <- (1 - prob) / theta
-    }
-    list(shape1 = shape1, shape2 = shape2)
+check_betabinom <- function(prob, theta, shape1, shape2) {
+  #, env) {
+  pair1 <- pair2 <- FALSE
+  if (!missing(prob) && !missing(theta)) pair1 <- TRUE
+  if (!missing(shape1) && !missing(shape2)) pair2 <- TRUE
+  if (!xor(pair1, pair2)) {
+    stop("(prob, theta) or (shape1, shape2) must be specified.")
+  }
+  if (pair1) {
+    shape1 <- prob / theta
+    shape2 <- (1 - prob) / theta
+  }
+  list(shape1 = shape1, shape2 = shape2)
 }
-
-
-

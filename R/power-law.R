@@ -58,103 +58,124 @@ NULL
 #' @export
 #------------------------------------------------------------------------------#
 power_law <- function(data, log_base = exp(1), ...) {
+  call <- match.call()
+  # Checks:
+  stopifnot(is.list(data))
+  if (length(data) < 2) {
+    stop("Less than 2 points is not enough to perform linear regressions.")
+  }
+  object_class <- unique(vapply(
+    data,
+    function(x) class(x)[[1L]],
+    character(1L)
+  ))
+  stopifnot(length(object_class) == 1)
+  stopifnot(object_class %in% c("count", "incidence"))
 
-    call <- match.call()
-    # Checks:
-    stopifnot(is.list(data))
-    if (length(data) < 2) {
-        stop("Less than 2 points is not enough to perform linear regressions.")
-    }
-    object_class <- unique(vapply(data, function(x) class(x)[[1L]],
-                                  character(1L)))
-    stopifnot(length(object_class) == 1)
-    stopifnot(object_class %in% c("count", "incidence"))
-
-    # Perform power law analysis:
-    switch(object_class,
-           "count" = {
-               name <- "Taylor's Power Law"
-               data <- get_fmt_obs(data, type = object_class)
-               x    <- vapply(data, mean, numeric(1L))
-               y    <- vapply(data, var, numeric(1L))
-           },
-           "incidence" = {
-               name <- "Binary Power Law"
-               data <- get_fmt_obs(data, type = object_class)
-               # For incidence data as proportions:
-               # v_t = p(1 - p)/n (Madden & Hughes, 1995)
-               x    <- vapply(data, function(obj) {
-                   with(obj, (mean(p) * (1 - mean(p))) / mean(n))
-               }, numeric(1L))
-               y    <- vapply(data, function(obj) var(obj$p), numeric(1L))
-           }
-    )
-    coord_obs <- data.frame(x = x, y = y)
-    if (log_base == exp(1)) {
-        # To get a nice display with print and summary
-        model_formula <- as.formula(log(y) ~ log(x))
-    } else {
-        model_formula <- as.formula(bquote(
-            log(y, base = .(log_base)) ~ log(x, base = .(log_base))
-        ))
-    }
-    model     <- lm(model_formula, ...)
-    y_the     <- predict(model, type = "response")
-    coord_the <- data.frame(x = x, y = log_base^(y_the))
-
-    # Retrieve summary matrice of coefficients, and eventually add some extra
-    # estimates:
-    param <- coef(summary(model))
-    rownames(param) <- paste0(rownames(param), ": ", c("log_base(Ar)", "b"))
-    switch (object_class,
-        "count" = {
-            # Nothing to do.
+  # Perform power law analysis:
+  switch(
+    object_class,
+    "count" = {
+      name <- "Taylor's Power Law"
+      data <- get_fmt_obs(data, type = object_class)
+      x <- vapply(data, mean, numeric(1L))
+      y <- vapply(data, var, numeric(1L))
+    },
+    "incidence" = {
+      name <- "Binary Power Law"
+      data <- get_fmt_obs(data, type = object_class)
+      # For incidence data as proportions:
+      # v_t = p(1 - p)/n (Madden & Hughes, 1995)
+      x <- vapply(
+        data,
+        function(obj) {
+          with(obj, (mean(p) * (1 - mean(p))) / mean(n))
         },
-        "incidence" = {
-            n  <- mean(vapply(data, function(obj) mean(obj$n), numeric(1L))) ### PAS TOP
-            new_param <- list(
-                Ai = estimate_param(model, bquote(.(log_base)^x1)),
-                ai = estimate_param(model, bquote(.(log_base)^x1 * .(n)^(-x2))),
-                AI = estimate_param(model, bquote(.(log_base)^x1 * .(n)^(2 * (1 - x2)))),
-                aI = estimate_param(model, bquote(.(log_base)^x1 * .(n)^(2 - x2)))
-            )
-            param <- rbind(param, do.call(rbind, lapply(new_param, unlist))) # TODO: Not clean
-        }
-    )
+        numeric(1L)
+      )
+      y <- vapply(data, function(obj) var(obj$p), numeric(1L))
+    }
+  )
+  coord_obs <- data.frame(x = x, y = y)
+  if (log_base == exp(1)) {
+    # To get a nice display with print and summary
+    model_formula <- as.formula(log(y) ~ log(x))
+  } else {
+    model_formula <- as.formula(bquote(
+      log(y, base = .(log_base)) ~ log(x, base = .(log_base))
+    ))
+  }
+  model <- lm(model_formula, ...)
+  y_the <- predict(model, type = "response")
+  coord_the <- data.frame(x = x, y = log_base^(y_the))
 
-    # Return the following object:
-    structure(list(call       = call, # TODO: Add more information about the transformation?
-                   data_class = object_class,
-                   name       = name,
-                   data       = data, # TODO: Useful ??? (not in spatial_hier)
-                   model      = model,
-                   param      = param, # TODO: Where in n????
-                   log_base   = log_base,
-                   coord_obs  = coord_obs,
-                   coord_the  = coord_the),
-              class = "power_law")
+  # Retrieve summary matrice of coefficients, and eventually add some extra
+  # estimates:
+  param <- coef(summary(model))
+  rownames(param) <- paste0(rownames(param), ": ", c("log_base(Ar)", "b"))
+  switch(
+    object_class,
+    "count" = {
+      # Nothing to do.
+    },
+    "incidence" = {
+      n <- mean(vapply(data, function(obj) mean(obj$n), numeric(1L))) ### PAS TOP
+      new_param <- list(
+        Ai = estimate_param(model, bquote(.(log_base)^x1)),
+        ai = estimate_param(model, bquote(.(log_base)^x1 * .(n)^(-x2))),
+        AI = estimate_param(
+          model,
+          bquote(.(log_base)^x1 * .(n)^(2 * (1 - x2)))
+        ),
+        aI = estimate_param(model, bquote(.(log_base)^x1 * .(n)^(2 - x2)))
+      )
+      param <- rbind(param, do.call(rbind, lapply(new_param, unlist))) # TODO: Not clean
+    }
+  )
+
+  # Return the following object:
+  structure(
+    list(
+      call = call, # TODO: Add more information about the transformation?
+      data_class = object_class,
+      name = name,
+      data = data, # TODO: Useful ??? (not in spatial_hier)
+      model = model,
+      param = param, # TODO: Where in n????
+      log_base = log_base,
+      coord_obs = coord_obs,
+      coord_the = coord_the
+    ),
+    class = "power_law"
+  )
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 print.power_law <- function(x, ...) {
-    cat(x$name, ":\n",
-        "Power law analysis for '", x$data_class[1L], "' data.\n", sep = "")
-    cat("\nCoefficients:\n")
-    print(coef(x$model))
-    cat("\n")
-    invisible(x)
+  cat(
+    x$name,
+    ":\n",
+    "Power law analysis for '",
+    x$data_class[1L],
+    "' data.\n",
+    sep = ""
+  )
+  cat("\nCoefficients:\n")
+  print(coef(x$model))
+  cat("\n")
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 summary.power_law <- function(object, ...) {
-    structure(list(call         = object$call,
-                   model        = object$model,
-                   coefficients = object$param
-    ), class = "summary.power_law")
+  structure(
+    list(call = object$call, model = object$model, coefficients = object$param),
+    class = "summary.power_law"
+  )
 }
 
 #------------------------------------------------------------------------------#
@@ -162,11 +183,11 @@ summary.power_law <- function(object, ...) {
 #' @export
 #------------------------------------------------------------------------------#
 print.summary.power_law <- function(x, ...) {
-    res <- summary.lm(x$model, ...)
-    res$call <- x$call
-    res$coefficients <- x$coefficients
-    print(res)
-    invisible(res)
+  res <- summary.lm(x$model, ...)
+  res$call <- x$call
+  res$coefficients <- x$coefficients
+  print(res)
+  invisible(res)
 }
 
 #------------------------------------------------------------------------------#
@@ -185,49 +206,62 @@ print.summary.power_law <- function(x, ...) {
 #
 #' @export
 #------------------------------------------------------------------------------#
-plot.power_law <- function(x, ..., scale = c("logarithmic", "linear"),
-                           observed = TRUE, model = TRUE, random = TRUE) {
-    scale <- match.arg(scale)
-    log_base <- x$log_base
-    gg <- ggplot()
+plot.power_law <- function(
+  x,
+  ...,
+  scale = c("logarithmic", "linear"),
+  observed = TRUE,
+  model = TRUE,
+  random = TRUE
+) {
+  scale <- match.arg(scale)
+  log_base <- x$log_base
+  gg <- ggplot()
 
-    switch (scale,
-        "logarithmic" = {
-            log_base_name <- ifelse(log_base == exp(1), "e",
-                                    as.character(log_base))
-            gg <- gg +
-                labs(x = bquote(log[.(log_base_name)] * "(binomial variance)"),
-                     y = bquote(log[.(log_base_name)] * "(observed variance)"))
-            if (observed) {
-                gg <- gg + geom_point(data = log(x$coord_obs, base = log_base),
-                                      aes(x, y), ...)
-            }
-            if (model) {
-                gg <- gg + geom_line(data  = log(x$coord_the, base = log_base),
-                                     aes(x, y), ...)
-            }
-            if (random) {
-                gg <- gg + geom_line(data  = log(x$coord_the, base = log_base),
-                                     aes(x, x), linetype = "dashed", ...)
-            }
-        },
-        "linear" = {
-            gg <- gg + labs(x = "Binomial variance", y = "Observed variance")
-            if (observed) {
-                gg <- gg + geom_point(data = x$coord_obs, aes(x, y), ...)
-            }
-            if (model) {
-                gg <- gg + geom_line(data  = x$coord_the, aes(x, y), ...)
-            }
-            if (random) {
-                gg <- gg + geom_line(data  = x$coord_the, aes(x, x),
-                                     linetype = "dashed", ...)
-            }
-        }
-    )
-    gg <- gg + theme_bw()
-    print(gg)
-    invisible(NULL)
+  switch(
+    scale,
+    "logarithmic" = {
+      log_base_name <- ifelse(log_base == exp(1), "e", as.character(log_base))
+      gg <- gg +
+        labs(
+          x = bquote(log[.(log_base_name)] * "(binomial variance)"),
+          y = bquote(log[.(log_base_name)] * "(observed variance)")
+        )
+      if (observed) {
+        gg <- gg +
+          geom_point(data = log(x$coord_obs, base = log_base), aes(x, y), ...)
+      }
+      if (model) {
+        gg <- gg +
+          geom_line(data = log(x$coord_the, base = log_base), aes(x, y), ...)
+      }
+      if (random) {
+        gg <- gg +
+          geom_line(
+            data = log(x$coord_the, base = log_base),
+            aes(x, x),
+            linetype = "dashed",
+            ...
+          )
+      }
+    },
+    "linear" = {
+      gg <- gg + labs(x = "Binomial variance", y = "Observed variance")
+      if (observed) {
+        gg <- gg + geom_point(data = x$coord_obs, aes(x, y), ...)
+      }
+      if (model) {
+        gg <- gg + geom_line(data = x$coord_the, aes(x, y), ...)
+      }
+      if (random) {
+        gg <- gg +
+          geom_line(data = x$coord_the, aes(x, x), linetype = "dashed", ...)
+      }
+    }
+  )
+  gg <- gg + theme_bw()
+  print(gg)
+  invisible(NULL)
 }
 
 
@@ -287,68 +321,92 @@ a2a <- function(x, ...) UseMethod("a2a")
 #' @keywords internal
 #------------------------------------------------------------------------------#
 a2a_internal <- function(intercept, b, n, from, to) {
-    dico <- expand.grid(from = c("Ai", "ai", "AI", "aI"),
-                        to = c("Ai", "ai", "AI", "aI"),
-                        KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
-    #-----------------------------------------------------------------#
-    #             | col Ai     |col ai  | col AI     | col aI
-    dico$coef <- c(1,           n^b,     n^(2*(b-1)), n^(b-2), # row Ai
-                   n^(-b),      1,       n^(b-2),     n^(-2),  # row ai
-                   n^(2*(1-b)), n^(2-b), 1,           n^(-b),  # row AI
-                   n^(2-b),     n^2,     n^b,         1)       # row aI
-    #-----------------------------------------------------------------#
-    item <- dico[which(dico$from == from & dico$to == to), ]
-    res  <- intercept * item[["coef"]]
-    attr(res, "param") <- c(intercept = intercept,
-                            coef      = item[["coef"]],
-                            slope     = b,
-                            n         = n)
-    attr(res, "class") <- c("a2a", "numeric")
-    res
+  dico <- expand.grid(
+    from = c("Ai", "ai", "AI", "aI"),
+    to = c("Ai", "ai", "AI", "aI"),
+    KEEP.OUT.ATTRS = FALSE,
+    stringsAsFactors = FALSE
+  )
+  #-----------------------------------------------------------------#
+  #             | col Ai     |col ai  | col AI     | col aI
+  dico$coef <- c(
+    1,
+    n^b,
+    n^(2 * (b - 1)),
+    n^(b - 2), # row Ai
+    n^(-b),
+    1,
+    n^(b - 2),
+    n^(-2), # row ai
+    n^(2 * (1 - b)),
+    n^(2 - b),
+    1,
+    n^(-b), # row AI
+    n^(2 - b),
+    n^2,
+    n^b,
+    1
+  ) # row aI
+  #-----------------------------------------------------------------#
+  item <- dico[which(dico$from == from & dico$to == to), ]
+  res <- intercept * item[["coef"]]
+  attr(res, "param") <- c(
+    intercept = intercept,
+    coef = item[["coef"]],
+    slope = b,
+    n = n
+  )
+  attr(res, "class") <- c("a2a", "numeric")
+  res
 }
 
 #------------------------------------------------------------------------------#
 #' @rdname a2a
 #' @export
 #------------------------------------------------------------------------------#
-a2a.numeric <- function(x, slope, n, # Here, x = intercept
-                        from = c("Ai", "ai", "AI", "aI"),
-                        to   = c("Ai", "ai", "AI", "aI"), ...) {
+a2a.numeric <- function(
+  x,
+  slope,
+  n, # Here, x = intercept
+  from = c("Ai", "ai", "AI", "aI"),
+  to = c("Ai", "ai", "AI", "aI"),
+  ...
+) {
+  # Checks and variable allocation:
+  from <- match.arg(from)
+  to <- match.arg(to)
+  intercept <- x
+  b <- slope
 
-    # Checks and variable allocation:
-    from      <- match.arg(from)
-    to        <- match.arg(to)
-    intercept <- x
-    b         <- slope
-
-    # Perform the conversion:
-    a2a_internal(intercept, b, n, from, to)
+  # Perform the conversion:
+  a2a_internal(intercept, b, n, from, to)
 }
 
 #------------------------------------------------------------------------------#
 #' @rdname a2a
 #' @export
 #------------------------------------------------------------------------------#
-a2a.list <- function(x, # Here, x: list with 3 elements: intercept, slope and n.
-                     to   = c("Ai", "ai", "AI", "aI"), ...) {
+a2a.list <- function(
+  x, # Here, x: list with 3 elements: intercept, slope and n.
+  to = c("Ai", "ai", "AI", "aI"),
+  ...
+) {
+  # Checks and variable allocation:
+  stopifnot(length(x) == 3)
+  stopifnot(all(c("slope", "n") %in% names(x)))
+  cases <- c("Ai", "ai", "AI", "aI")
+  from <- cases[cases %in% names(x)]
+  stopifnot(length(from) == 1)
+  to <- match.arg(to)
+  intercept <- x[[from]]
+  b <- x[["slope"]]
+  n <- x[["n"]]
 
-    # Checks and variable allocation:
-    stopifnot(length(x) == 3)
-    stopifnot(all(c("slope", "n") %in% names(x)))
-    cases <- c("Ai", "ai", "AI", "aI")
-    from  <- cases[cases %in% names(x)]
-    stopifnot(length(from) == 1)
-    to    <- match.arg(to)
-    intercept <- x[[from]]
-    b     <- x[["slope"]]
-    n     <- x[["n"]]
-
-    # Perform the conversion:
-    a2a_internal(intercept, b, n, from, to)
+  # Perform the conversion:
+  a2a_internal(intercept, b, n, from, to)
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 print.a2a <- function(x, ...) cat(x, "\n", sep = "")
-

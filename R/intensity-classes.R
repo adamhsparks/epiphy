@@ -39,10 +39,10 @@ NULL
 #' @export
 #------------------------------------------------------------------------------#
 mapping <- function(...) {
-    map <- as.list(match.call()[-1])
-    map <- lapply(map, function(x) ifelse(is.name(x), x, as.name(x)))
-    map <- map[sort(names(map))] # To reorder the names in a standad way.
-    structure(map, class = "mapping")
+  map <- as.list(match.call()[-1])
+  map <- lapply(map, function(x) ifelse(is.name(x), x, as.name(x)))
+  map <- map[sort(names(map))] # To reorder the names in a standad way.
+  structure(map, class = "mapping")
 }
 
 #------------------------------------------------------------------------------#
@@ -50,13 +50,13 @@ mapping <- function(...) {
 #' @export
 #------------------------------------------------------------------------------#
 mapping_ <- function(x) {
-    trim       <- function(x) gsub("^[[:space:]]+|[[:space:]]+$", "", x)
-    splitted   <- lapply(strsplit(x, "="), trim)
-    map        <- lapply(splitted, tail, n = 1L)
-    names(map) <- vapply(splitted, head, n = 1L, FUN.VALUE = character(1))
-    map        <- lapply(map, as.name)
-    map        <- map[sort(names(map))] # To reorder the names in a standad way.
-    structure(map, class = "mapping")
+  trim <- function(x) gsub("^[[:space:]]+|[[:space:]]+$", "", x)
+  splitted <- lapply(strsplit(x, "="), trim)
+  map <- lapply(splitted, tail, n = 1L)
+  names(map) <- vapply(splitted, head, n = 1L, FUN.VALUE = character(1))
+  map <- lapply(map, as.name)
+  map <- map[sort(names(map))] # To reorder the names in a standad way.
+  structure(map, class = "mapping")
 }
 
 #------------------------------------------------------------------------------#
@@ -64,18 +64,18 @@ mapping_ <- function(x) {
 #' @export
 #------------------------------------------------------------------------------#
 remap <- function(data, mapping, keep_only_std = TRUE) {
-    stopifnot(any(class(data) == "intensity"))
-    init_intensity(data$data, mapping, keep_only_std, type = is(data))
+  stopifnot(any(class(data) == "intensity"))
+  init_intensity(data$data, mapping, keep_only_std, type = is(data))
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 print.mapping <- function(x, ...) {
-    values <- vapply(x, deparse, character(1))
-    bullets <- paste0("* ", names(x), " -> ", values, "\n")
-    cat(bullets, sep = "")
-    invisible(x)
+  values <- vapply(x, deparse, character(1))
+  bullets <- paste0("* ", names(x), " -> ", values, "\n")
+  cat(bullets, sep = "")
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#
@@ -91,39 +91,48 @@ str.mapping <- function(object, ...) utils::str(unclass(object), ...)
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
-c.mapping <- function(..., recursive = FALSE) { # To catch and "jail" recursive arg
-    structure(c(unlist(lapply(list(...), unclass))), class = "mapping")
+c.mapping <- function(..., recursive = FALSE) {
+  # To catch and "jail" recursive arg
+  structure(c(unlist(lapply(list(...), unclass))), class = "mapping")
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 as.character.mapping <- function(x, ...) {
-    char <- as.character(unclass(x))
-    names(char) <- names(x)
-    char
+  char <- as.character(unclass(x))
+  names(char) <- names(x)
+  char
 }
 
 #------------------------------------------------------------------------------#
 #' @keywords internal
 #------------------------------------------------------------------------------#
 map_data <- function(object) {
-    as.data.frame(lapply(object$mapping, eval, envir = object$data,
-                         enclos = NULL), stringsAsFactors = FALSE)
+  as.data.frame(
+    lapply(object$mapping, eval, envir = object$data, enclos = NULL),
+    stringsAsFactors = FALSE
+  )
 }
 
 #------------------------------------------------------------------------------#
 #' @keywords internal
 #------------------------------------------------------------------------------#
 unmap_data <- function(mapped_data, source_object) {
-    flat_mapping <- as.character(source_object$mapping)
-    rev_mapping  <- mapping_(paste0(flat_mapping, "=", names(flat_mapping)))
-    data <- as.data.frame(lapply(rev_mapping, eval, envir = mapped_data,
-                                 enclos = NULL), stringsAsFactors = FALSE)
-    structure(list(data    = data,
-                   mapping = source_object$mapping,
-                   struct  = source_object$struct),
-              class = class(source_object))
+  flat_mapping <- as.character(source_object$mapping)
+  rev_mapping <- mapping_(paste0(flat_mapping, "=", names(flat_mapping)))
+  data <- as.data.frame(
+    lapply(rev_mapping, eval, envir = mapped_data, enclos = NULL),
+    stringsAsFactors = FALSE
+  )
+  structure(
+    list(
+      data = data,
+      mapping = source_object$mapping,
+      struct = source_object$struct
+    ),
+    class = class(source_object)
+  )
 }
 
 #==============================================================================#
@@ -135,123 +144,130 @@ unmap_data <- function(mapped_data, source_object) {
 # Validity of intensity objects
 #------------------------------------------------------------------------------#
 valid_intensity <- function(object) {
+  ## intensity
+  if (!any(class(object) == "intensity")) stop("Must be an 'intensity' object.")
+  if (nrow(object$obs) == 0) stop("There must be at least one observation.")
+  #if (anyDuplicated(data.frame(object@space, object@time)) != 0)
+  #    stop("Data set with duplicated records.")
+  # BESOIN DE PRENDRE EN COMPTE LES LABELS / DE MEME POUR LA FUNCTION PRINT, ca doit apparaitre
 
-    ## intensity
-    if (!any(class(object) == "intensity"))
-        stop("Must be an 'intensity' object.")
-    if (nrow(object$obs) == 0)
-        stop("There must be at least one observation.")
-    #if (anyDuplicated(data.frame(object@space, object@time)) != 0)
-    #    stop("Data set with duplicated records.")
-    # BESOIN DE PRENDRE EN COMPTE LES LABELS / DE MEME POUR LA FUNCTION PRINT, ca doit apparaitre
+  ## count
+  if (any(class(object) == "count")) {
+    if (ncol(object$obs) != 1)
+      stop("Each record must have only one observation ('i').")
+    if (!all(names(object$obs) %in% "i"))
+      stop("Name of observation column must be 'i'.")
+    if (!all(is.wholenumber(object$obs)))
+      stop("Observation values must be integers.")
+    if (!all(object$obs[["i"]] >= 0)) stop("Observation values must be >= 0")
+  }
 
-    ## count
-    if (any(class(object) == "count")) {
-        if (ncol(object$obs) != 1)
-            stop("Each record must have only one observation ('i').")
-        if (!all(names(object$obs) %in% "i"))
-            stop("Name of observation column must be 'i'.")
-        if (!all(is.wholenumber(object$obs)))
-            stop("Observation values must be integers.")
-        if (!all(object$obs[["i"]] >= 0))
-            stop("Observation values must be >= 0")
-    }
+  ## incidence
+  if (any(class(object) == "incidence")) {
+    if (ncol(object$obs) != 2)
+      stop("Each record must have two observations ('i' and 'n').")
+    if (!all(names(object$obs) %in% c("i", "n")))
+      stop("Names of observation columns must be 'i' and 'n'.")
+    if (!all(is.wholenumber(object$obs)))
+      stop("Observation values must be integers.")
+  }
 
-    ## incidence
-    if (any(class(object) == "incidence")) {
-        if (ncol(object$obs) != 2)
-            stop("Each record must have two observations ('i' and 'n').")
-        if (!all(names(object$obs) %in% c("i", "n")))
-            stop("Names of observation columns must be 'i' and 'n'.")
-        if (!all(is.wholenumber(object$obs)))
-            stop("Observation values must be integers.")
-    }
+  ## severity
+  if (any(class(object) == "severity")) {
+    if (ncol(object$obs) != 1)
+      stop("Each record must have only one observation ('i').")
+    if (!all(names(object$obs) %in% "i"))
+      stop("Name of observation column must be 'i'.")
+    if (!all((object$obs >= 0) & (object$obs <= 1)))
+      stop("Observation values must between 0 and 1.")
+  }
 
-    ## severity
-    if (any(class(object) == "severity")) {
-        if (ncol(object$obs) != 1)
-            stop("Each record must have only one observation ('i').")
-        if (!all(names(object$obs) %in% "i"))
-            stop("Name of observation column must be 'i'.")
-        if (!all((object$obs >= 0) & (object$obs <= 1)))
-            stop("Observation values must between 0 and 1.")
-    }
-
-    TRUE
+  TRUE
 }
 
 #------------------------------------------------------------------------------#
 # Initial checking and building of intensity object
 #------------------------------------------------------------------------------#
 init_intensity <- function(data, mapping, keep_only_std, type) {
+  # TODO: keep_only_std do not work
+  # TODO: code to be cleaned a bit.
 
-    # TODO: keep_only_std do not work
-    # TODO: code to be cleaned a bit.
+  std_names <- list(
+    space = c("x", "y", "z"), # up to 3 dim for space
+    time = "t", # up to 1 dim for time
+    obs = c("i", "n")
+  ) # up to 2 "dim" for observations:
+  # - r = records
+  # - n = number of individuals
 
-    std_names <- list(space = c("x", "y", "z"), # up to 3 dim for space
-                      time = "t",               # up to 1 dim for time
-                      obs = c("i", "n"))        # up to 2 "dim" for observations:
-                                                # - r = records
-                                                # - n = number of individuals
-
-    #--------------------------------------------------------------------------#
-    # Initial checks and attribution of a given code for each class (and struct?)
-    # * type
-    if (missing(type)) stop("Missing 'type'.")
-    # * data
-    if (missing(data)) stop("Missing 'data'.")
-    if (!(is.data.frame(data))) stop("'data' must be a data frame.")
-    # Subsequent verifications should be done in 'validity' function for each
-    # object.
-    data_header   <- colnames(data) ## Redondant avec plus haut
-    # * mapping
-    if (missing(mapping)) {
-        data_std_names <- data_header[data_header %in% unlist(std_names)]
-        mapping <- mapping_(paste0(data_std_names, "=", data_std_names))
-        # checkings!!!
-    } else {
-        if (isFALSE(inherits(mapping, class(mapping)))) stop("'mapping' must be a mapping object.",
-                                                                call. = FALSE)
-        names_mapping <- names(mapping) ## Redondant avec plus bas
-        if (!all(i_std <- names_mapping %in% unlist(std_names)) && keep_only_std) { # TODO: What? keep_only_std here?
-            #warning("Dropping unrelevant names in mapping.") # NOT CLEAR
-            mapping <- mapping[i_std]
-            # checkings!!!!
-        }
-        # Then, Check if there are some standard names in colnames that need to be
-        # auto-mapped:
-        # TODO: faire en sorte que si
-        mapped_header <- as.character(mapping)
-        unmapped_data_header <- data_header[!(data_header %in% mapped_header)]
-        unmapped_data_std_names <- unmapped_data_header[
-            (unmapped_data_header %in% unlist(std_names)) & !(unmapped_data_header %in% names_mapping)
-            # ^ if it is a standard name ...                ^ and if it is not already mapped
-        ]
-        if (length(unmapped_data_std_names) > 0) {
-            extra_mapping <- mapping_(paste0(unmapped_data_std_names, "=", unmapped_data_std_names))
-            mapping <- c(mapping, extra_mapping)
-        }
+  #--------------------------------------------------------------------------#
+  # Initial checks and attribution of a given code for each class (and struct?)
+  # * type
+  if (missing(type)) stop("Missing 'type'.")
+  # * data
+  if (missing(data)) stop("Missing 'data'.")
+  if (!(is.data.frame(data))) stop("'data' must be a data frame.")
+  # Subsequent verifications should be done in 'validity' function for each
+  # object.
+  data_header <- colnames(data) ## Redondant avec plus haut
+  # * mapping
+  if (missing(mapping)) {
+    data_std_names <- data_header[data_header %in% unlist(std_names)]
+    mapping <- mapping_(paste0(data_std_names, "=", data_std_names))
+    # checkings!!!
+  } else {
+    if (isFALSE(inherits(mapping, class(mapping))))
+      stop("'mapping' must be a mapping object.", call. = FALSE)
+    names_mapping <- names(mapping) ## Redondant avec plus bas
+    if (!all(i_std <- names_mapping %in% unlist(std_names)) && keep_only_std) {
+      # TODO: What? keep_only_std here?
+      #warning("Dropping unrelevant names in mapping.") # NOT CLEAR
+      mapping <- mapping[i_std]
+      # checkings!!!!
     }
-
-    mapping_names <- names(mapping) ## Redondant avec plus haut
-    struct <- lapply(std_names, function(type) {
-        mapping_names[mapping_names %in% type]
-    })
-
-    # TODO: NEW: to test.
-    if (!keep_only_std) {
-        unmapped_data_non_std_names <- data_header[!(data_header %in% mapping)]
-        extra_mapping <- mapping_(paste0(unmapped_data_non_std_names, "=", unmapped_data_non_std_names))
-        mapping <- c(extra_mapping, mapping) ## labels at the beginning (convention)
-        struct  <- c(list(label = unmapped_data_non_std_names), struct)  ## labels at the beginning (convention)
+    # Then, Check if there are some standard names in colnames that need to be
+    # auto-mapped:
+    # TODO: faire en sorte que si
+    mapped_header <- as.character(mapping)
+    unmapped_data_header <- data_header[!(data_header %in% mapped_header)]
+    unmapped_data_std_names <- unmapped_data_header[
+      (unmapped_data_header %in% unlist(std_names)) &
+        !(unmapped_data_header %in% names_mapping)
+      # ^ if it is a standard name ...                ^ and if it is not already mapped
+    ]
+    if (length(unmapped_data_std_names) > 0) {
+      extra_mapping <- mapping_(paste0(
+        unmapped_data_std_names,
+        "=",
+        unmapped_data_std_names
+      ))
+      mapping <- c(mapping, extra_mapping)
     }
+  }
 
-    #--------------------------------------------------------------------------#
-    # Return an "intensity" object
-    structure(list(data    = data,
-                   mapping = mapping,
-                   struct  = struct),
-              class = c(type, "intensity"))
+  mapping_names <- names(mapping) ## Redondant avec plus haut
+  struct <- lapply(std_names, function(type) {
+    mapping_names[mapping_names %in% type]
+  })
+
+  # TODO: NEW: to test.
+  if (!keep_only_std) {
+    unmapped_data_non_std_names <- data_header[!(data_header %in% mapping)]
+    extra_mapping <- mapping_(paste0(
+      unmapped_data_non_std_names,
+      "=",
+      unmapped_data_non_std_names
+    ))
+    mapping <- c(extra_mapping, mapping) ## labels at the beginning (convention)
+    struct <- c(list(label = unmapped_data_non_std_names), struct) ## labels at the beginning (convention)
+  }
+
+  #--------------------------------------------------------------------------#
+  # Return an "intensity" object
+  structure(
+    list(data = data, mapping = mapping, struct = struct),
+    class = c(type, "intensity")
+  )
 }
 
 #------------------------------------------------------------------------------#
@@ -401,7 +417,7 @@ NULL
 #' @export
 #------------------------------------------------------------------------------#
 count <- function(data, mapping, keep_only_std = TRUE) {
-    init_intensity(data, mapping, keep_only_std, type = "count")
+  init_intensity(data, mapping, keep_only_std, type = "count")
 }
 
 #------------------------------------------------------------------------------#
@@ -410,7 +426,7 @@ count <- function(data, mapping, keep_only_std = TRUE) {
 #' @export
 #------------------------------------------------------------------------------#
 incidence <- function(data, mapping, keep_only_std = TRUE) {
-    init_intensity(data, mapping, keep_only_std, type = "incidence")
+  init_intensity(data, mapping, keep_only_std, type = "incidence")
 }
 
 #------------------------------------------------------------------------------#
@@ -419,7 +435,7 @@ incidence <- function(data, mapping, keep_only_std = TRUE) {
 #' @export
 #------------------------------------------------------------------------------#
 severity <- function(data, mapping, keep_only_std = TRUE) {
-    init_intensity(data, mapping, keep_only_std, type = "severity")
+  init_intensity(data, mapping, keep_only_std, type = "severity")
 }
 
 # The three following function (*_data) are alternative way to create
@@ -429,21 +445,21 @@ severity <- function(data, mapping, keep_only_std = TRUE) {
 #' @export
 #------------------------------------------------------------------------------#
 count_data <- function(data, mapping, keep_only_std = TRUE) {
-    count(data, mapping, keep_only_std)
+  count(data, mapping, keep_only_std)
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 incidence_data <- function(data, mapping, keep_only_std = TRUE) {
-    incidence(data, mapping, keep_only_std)
+  incidence(data, mapping, keep_only_std)
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 severity_data <- function(data, mapping, keep_only_std = TRUE) {
-    severity(data, mapping, keep_only_std)
+  severity(data, mapping, keep_only_std)
 }
 
 #==============================================================================#
@@ -468,7 +484,7 @@ is.intensity <- function(x) return(is(x, "intensity"))
 #' @rdname is.intensity
 #' @export
 #------------------------------------------------------------------------------#
-is.count     <- function(x) return(is(x, "count"))
+is.count <- function(x) return(is(x, "count"))
 #------------------------------------------------------------------------------#
 #' @rdname is.intensity
 #' @export
@@ -478,7 +494,7 @@ is.incidence <- function(x) return(is(x, "incidence"))
 #' @rdname is.intensity
 #' @export
 #------------------------------------------------------------------------------#
-is.severity  <- function(x) return(is(x, "severity"))
+is.severity <- function(x) return(is(x, "severity"))
 
 #------------------------------------------------------------------------------#
 # Text outputs for "intensity" objects (print, summary)
@@ -486,31 +502,45 @@ is.severity  <- function(x) return(is(x, "severity"))
 #' @export
 #------------------------------------------------------------------------------#
 print.intensity <- function(x, ...) {
-    # TODO: Clean this function (no variable with name 'test','a', ...).
-    cat("# A mapped object: ", class(x)[1], " class\n", sep = "")
-    len <- lengths(x$struct)
-    cat("# dim: ", len[1], " ", names(x$struct)[1], ", ", len[2], " ", names(x$struct)[2],
-        ", ", len[3], " ", names(x$struct)[3], "\n", sep = "")
-    heading      <- colnames(x$data)
-    mapping_from <- names(x$mapping)
-    mapping_to   <- unname(as.character(x$mapping))
-    idx_col      <- sapply(heading, function(col) {
-        x <- which(mapping_to == col)
-        ifelse(length(x) == 1, x, NA)
-    })
-    test <- as.character(mapping_from[idx_col])
-    test[!is.na(test)] <- paste0("[", test[!is.na(test)], "]")
-    test[is.na(test)]  <- "."
-    test <- setNames(test, heading)
-    nrow       <- nrow(x$data)
-    nrow_max   <- ifelse(nrow > 6, 6, nrow)
-    chr_data   <- x$data[1:nrow_max, ]
-    chr_data[] <- lapply(chr_data, as.character) # To avoid problems with factor (labels) column: niveau de facteur incorrect, NAs générés
-    a <- data.frame(rbind(names(test), chr_data), row.names = c("", 1:nrow_max))
-    colnames(a) <- test
-    print(a)
-    cat("# ... with ", nrow - nrow_max, " more records (rows)\n", sep = "")
-    invisible(x)
+  # TODO: Clean this function (no variable with name 'test','a', ...).
+  cat("# A mapped object: ", class(x)[1], " class\n", sep = "")
+  len <- lengths(x$struct)
+  cat(
+    "# dim: ",
+    len[1],
+    " ",
+    names(x$struct)[1],
+    ", ",
+    len[2],
+    " ",
+    names(x$struct)[2],
+    ", ",
+    len[3],
+    " ",
+    names(x$struct)[3],
+    "\n",
+    sep = ""
+  )
+  heading <- colnames(x$data)
+  mapping_from <- names(x$mapping)
+  mapping_to <- unname(as.character(x$mapping))
+  idx_col <- sapply(heading, function(col) {
+    x <- which(mapping_to == col)
+    ifelse(length(x) == 1, x, NA)
+  })
+  test <- as.character(mapping_from[idx_col])
+  test[!is.na(test)] <- paste0("[", test[!is.na(test)], "]")
+  test[is.na(test)] <- "."
+  test <- setNames(test, heading)
+  nrow <- nrow(x$data)
+  nrow_max <- ifelse(nrow > 6, 6, nrow)
+  chr_data <- x$data[1:nrow_max, ]
+  chr_data[] <- lapply(chr_data, as.character) # To avoid problems with factor (labels) column: niveau de facteur incorrect, NAs générés
+  a <- data.frame(rbind(names(test), chr_data), row.names = c("", 1:nrow_max))
+  colnames(a) <- test
+  print(a)
+  cat("# ... with ", nrow - nrow_max, " more records (rows)\n", sep = "")
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#
@@ -535,12 +565,22 @@ summary.intensity <- function(object, ...) summary(object$data)
 #' @method as.data.frame intensity
 #' @export
 #------------------------------------------------------------------------------#
-as.data.frame.intensity <- function(x, row.names = NULL, optional = FALSE, ...,
-                                    stringsAsFactors = FALSE) {
-    # To keep the standard behavior of as.data.frame(), we need to coerce
-    # the input data frame to a "simple" list.
-    as.data.frame(as.list(x$data), row.names = row.names, optional = optional,
-                  ..., stringsAsFactors = stringsAsFactors)
+as.data.frame.intensity <- function(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  ...,
+  stringsAsFactors = FALSE
+) {
+  # To keep the standard behavior of as.data.frame(), we need to coerce
+  # the input data frame to a "simple" list.
+  as.data.frame(
+    as.list(x$data),
+    row.names = row.names,
+    optional = optional,
+    ...,
+    stringsAsFactors = stringsAsFactors
+  )
 }
 
 #------------------------------------------------------------------------------#
@@ -573,8 +613,8 @@ as.data.frame.intensity <- function(x, row.names = NULL, optional = FALSE, ...,
 #' @export
 #------------------------------------------------------------------------------#
 mapped_var <- function(x) {
-    stopifnot(is.intensity(x))
-    x$mapping
+  stopifnot(is.intensity(x))
+  x$mapping
 }
 
 #------------------------------------------------------------------------------#
@@ -582,15 +622,14 @@ mapped_var <- function(x) {
 #' @export
 #------------------------------------------------------------------------------#
 "mapped_var<-" <- function(x, keep = TRUE, value) {
-    stopifnot(is.intensity(x))
-    if (keep) {
-        idx_to_keep <- !(names(x$mapping) %in% names(value))
-        x$mapping <- structure(c(x$mapping[idx_to_keep], value),
-                               class = "mapping")
-    } else {
-        x$mapping <- value
-    }
-    x
+  stopifnot(is.intensity(x))
+  if (keep) {
+    idx_to_keep <- !(names(x$mapping) %in% names(value))
+    x$mapping <- structure(c(x$mapping[idx_to_keep], value), class = "mapping")
+  } else {
+    x$mapping <- value
+  }
+  x
 }
 
 #------------------------------------------------------------------------------#
@@ -658,77 +697,94 @@ clump <- function(object, ...) UseMethod("clump")
 #' @rdname clump
 #' @export
 #------------------------------------------------------------------------------#
-clump.intensity <- function(object, unit_size, fun = sum,
-                            inclusive_unspecified = FALSE, ...) { # TODO: Code inclusive_unspecified
+clump.intensity <- function(
+  object,
+  unit_size,
+  fun = sum,
+  inclusive_unspecified = FALSE,
+  ...
+) {
+  # TODO: Code inclusive_unspecified
 
-    #--------------------------------------------------------------------------#
-    # Initial checks and data preparation
-    if (is.null(names(unit_size))) {
-        stop("unit_size must be a named vector.")
+  #--------------------------------------------------------------------------#
+  # Initial checks and data preparation
+  if (is.null(names(unit_size))) {
+    stop("unit_size must be a named vector.")
+  }
+  mapped_data <- map_data(object)
+  colnames_mapped_data <- colnames(mapped_data)
+  obs_names <- object$struct[["obs"]]
+  #non_obs_names <- unname(unlist(object$struct[c("space", "time")]))
+  non_obs_names <- colnames_mapped_data[!(colnames_mapped_data %in% obs_names)] # because of if keep_only_std = FALSE
+  if (!all(names(unit_size) %in% non_obs_names)) {
+    stop(paste0(
+      "All unit_size names must exist in mapped data ",
+      "(non-observational types)."
+    ))
+  }
+
+  #--------------------------------------------------------------------------#
+  # Define groups
+
+  # exemple avec incidence(hop_viruses$HpLV, mapping(x=xm,y=ym))
+  invisible(lapply(seq_len(length(unit_size)), function(i1) {
+    id <- names(unit_size)[i1]
+    val <- mapped_data[[id]]
+    val <- (val - min(val)) ## Rescale with 0 as a tmp new base in ordre to Gérer aussi le cas du zér0 !!!
+    tmp <- floor(val / unit_size[[id]]) + 1 ## +1 as a new base by convention
+    if (length(unique(table(tmp))) > 1) {
+      tmp[tmp == max(tmp)] <- NA
     }
-    mapped_data   <- map_data(object)
-    colnames_mapped_data <- colnames(mapped_data)
-    obs_names     <- object$struct[["obs"]]
-    #non_obs_names <- unname(unlist(object$struct[c("space", "time")]))
-    non_obs_names <- colnames_mapped_data[!(colnames_mapped_data %in% obs_names)] # because of if keep_only_std = FALSE
-    if (!all(names(unit_size) %in% non_obs_names)) {
-        stop(paste0("All unit_size names must exist in mapped data ",
-                    "(non-observational types)."))
-    }
+    mapped_data[[id]] <<- tmp # mapped_data remains a data frame here.
+  }))
 
-    #--------------------------------------------------------------------------#
-    # Define groups
+  #--------------------------------------------------------------------------#
+  # Manage uncomplete non-observational cases
+  complete_non_obs_cases <- complete.cases(mapped_data[, non_obs_names])
+  if (!all(complete_non_obs_cases)) {
+    warning(paste0(
+      "To get even clumps of individuals, a total of ",
+      sum(!complete_non_obs_cases),
+      " source sampling units were dropped."
+    ))
+  }
+  mapped_data <- mapped_data[complete_non_obs_cases, ]
 
-    # exemple avec incidence(hop_viruses$HpLV, mapping(x=xm,y=ym))
-    invisible(lapply(seq_len(length(unit_size)), function(i1) {
-        id  <- names(unit_size)[i1]
-        val <- mapped_data[[id]]
-        val <- (val - min(val)) ## Rescale with 0 as a tmp new base in ordre to Gérer aussi le cas du zér0 !!!
-        tmp <- floor(val / unit_size[[id]]) + 1 ## +1 as a new base by convention
-        if (length(unique(table(tmp))) > 1) {
-            tmp[tmp == max(tmp)] <- NA
+  #--------------------------------------------------------------------------#
+  # Split the data frame
+  f <- mapped_data[, non_obs_names]
+  # There is no more NA in f, but they may still remain some NA in
+  # observational data (i.e. in r and n? columns)
+  split_data <- base::split(mapped_data, f = f, drop = TRUE) #, lex.order = TRUE)... only in most recent R version # Only cosmetic (to get a nice order)
+
+  # Make the real calculation
+  clumped_data <- do.call(
+    rbind,
+    lapply(split_data, function(sub_data) {
+      lapply(colnames(sub_data), function(colname) {
+        if (colname %in% non_obs_names) {
+          sub_data[[colname]][1]
+        } else {
+          # ie. if (colname %in% obs_names)
+          fun(sub_data[[colname]], ...)
         }
-        mapped_data[[id]] <<- tmp # mapped_data remains a data frame here.
-    }))
-
-    #--------------------------------------------------------------------------#
-    # Manage uncomplete non-observational cases
-    complete_non_obs_cases <- complete.cases(mapped_data[, non_obs_names])
-    if (!all(complete_non_obs_cases)) {
-        warning(paste0("To get even clumps of individuals, a total of ",
-                       sum(!complete_non_obs_cases),
-                       " source sampling units were dropped."))
-    }
-    mapped_data <- mapped_data[complete_non_obs_cases, ]
-
-    #--------------------------------------------------------------------------#
-    # Split the data frame
-    f <- mapped_data[, non_obs_names]
-    # There is no more NA in f, but they may still remain some NA in
-    # observational data (i.e. in r and n? columns)
-    split_data <- base::split(mapped_data, f = f, drop = TRUE) #, lex.order = TRUE)... only in most recent R version # Only cosmetic (to get a nice order)
-
-    # Make the real calculation
-    clumped_data <- do.call(rbind, lapply(split_data, function(sub_data) {
-        lapply(colnames(sub_data), function(colname) {
-            if (colname %in% non_obs_names) {
-                sub_data[[colname]][1]
-            } else {
-                # ie. if (colname %in% obs_names)
-                fun(sub_data[[colname]], ...)
-            }
-        })
-    }))
-    # Rearrange a bit the data
-    # Note: We need to do all of that to avoid any conversion to a matrix
-    # just in case we have different types of data (e.g. numeric and character).
-    clumped_data <- setNames(lapply(seq_len(ncol(clumped_data)),
-                                 function(i1) unname(unlist(clumped_data[, i1]))),
-                             colnames_mapped_data)
-    #--------------------------------------------------------------------------#
-    # Return an "intensity" object
-    unmap_data(droplevels(clumped_data), source_object = object)
-    ## above droplevels just in case...
+      })
+    })
+  )
+  # Rearrange a bit the data
+  # Note: We need to do all of that to avoid any conversion to a matrix
+  # just in case we have different types of data (e.g. numeric and character).
+  clumped_data <- setNames(
+    lapply(
+      seq_len(ncol(clumped_data)),
+      function(i1) unname(unlist(clumped_data[, i1]))
+    ),
+    colnames_mapped_data
+  )
+  #--------------------------------------------------------------------------#
+  # Return an "intensity" object
+  unmap_data(droplevels(clumped_data), source_object = object)
+  ## above droplevels just in case...
 }
 
 #------------------------------------------------------------------------------#
@@ -756,90 +812,99 @@ clump.intensity <- function(object, unit_size, fun = sum,
 #' @export
 #------------------------------------------------------------------------------#
 split.intensity <- function(x, f, drop = FALSE, ..., by, unit_size) {
-    mapped_data <- map_data(x)
-    if (!missing(by) && !missing(unit_size)) {
-        stop("'by' and 'unit_size' cannot be provided at the same time.")
+  mapped_data <- map_data(x)
+  if (!missing(by) && !missing(unit_size)) {
+    stop("'by' and 'unit_size' cannot be provided at the same time.")
+  }
+  if (!missing(by)) {
+    if (!missing(f)) stop("f and by cannot be given at the same time.")
+    stopifnot(all(by %in% names(x$mapping)))
+    f <- lapply(by, function(var) getElement(mapped_data, var))
+  }
+  if (!missing(unit_size)) {
+    #==============================================================================#
+    ## TODO: BEG tmp
+    object <- x
+    ## TODO: END tmp
+    #--------------------------------------------------------------------------#
+    # Initial checks and data preparation
+    if (is.null(names(unit_size))) {
+      stop("unit_size must be a named vector.")
     }
-    if (!missing(by)) {
-        if (!missing(f)) stop("f and by cannot be given at the same time.")
-        stopifnot(all(by %in% names(x$mapping)))
-        f <- lapply(by, function(var) getElement(mapped_data, var))
+    mapped_data <- map_data(object)
+    colnames_mapped_data <- colnames(mapped_data)
+    obs_names <- object$struct[["obs"]]
+    #non_obs_names <- unname(unlist(object$struct[c("space", "time")]))
+    non_obs_names <- colnames_mapped_data[
+      !(colnames_mapped_data %in% obs_names)
+    ] # because of if keep_only_std = FALSE
+    if (!all(names(unit_size) %in% non_obs_names)) {
+      stop(paste0(
+        "All unit_size names must exist in mapped data ",
+        "(non-observational types)."
+      ))
     }
-    if (!missing(unit_size)) {
-#==============================================================================#
-        ## TODO: BEG tmp
-        object <- x
-        ## TODO: END tmp
-        #--------------------------------------------------------------------------#
-        # Initial checks and data preparation
-        if (is.null(names(unit_size))) {
-            stop("unit_size must be a named vector.")
-        }
-        mapped_data   <- map_data(object)
-        colnames_mapped_data <- colnames(mapped_data)
-        obs_names     <- object$struct[["obs"]]
-        #non_obs_names <- unname(unlist(object$struct[c("space", "time")]))
-        non_obs_names <- colnames_mapped_data[!(colnames_mapped_data %in% obs_names)] # because of if keep_only_std = FALSE
-        if (!all(names(unit_size) %in% non_obs_names)) {
-            stop(paste0("All unit_size names must exist in mapped data ",
-                        "(non-observational types)."))
-        }
 
-        #--------------------------------------------------------------------------#
-        # Define groups
+    #--------------------------------------------------------------------------#
+    # Define groups
 
-        # TODO : Gérer aussi le cas du zér0 !!!
-        # exemple avec incidence(hop_viruses$HpLV, mapping(x=xm,y=ym))
-        invisible(lapply(seq_len(length(unit_size)), function(i1) {
-            id  <- names(unit_size)[i1]
-            tmp <- ceiling(mapped_data[[id]] / unit_size[[id]])
-            if (length(unique(table(tmp))) > 1) {
-                tmp[tmp == max(tmp)] <- NA
-            }
-            ## TODO: BEG NEW
-            mapped_data[[paste0("tmp_", id)]] <<- mapped_data[[id]]
-            ## TODO: END NEW
-            mapped_data[[id]] <<- tmp # mapped_data remains a data frame here.
-        }))
+    # TODO : Gérer aussi le cas du zér0 !!!
+    # exemple avec incidence(hop_viruses$HpLV, mapping(x=xm,y=ym))
+    invisible(lapply(seq_len(length(unit_size)), function(i1) {
+      id <- names(unit_size)[i1]
+      tmp <- ceiling(mapped_data[[id]] / unit_size[[id]])
+      if (length(unique(table(tmp))) > 1) {
+        tmp[tmp == max(tmp)] <- NA
+      }
+      ## TODO: BEG NEW
+      mapped_data[[paste0("tmp_", id)]] <<- mapped_data[[id]]
+      ## TODO: END NEW
+      mapped_data[[id]] <<- tmp # mapped_data remains a data frame here.
+    }))
 
-        #--------------------------------------------------------------------------#
-        # Manage uncomplete non-observational cases
-        complete_non_obs_cases <- complete.cases(mapped_data[, non_obs_names])
-        if (!all(complete_non_obs_cases)) {
-            warning(paste0("To get even clumps of individuals, a total of ",
-                           sum(!complete_non_obs_cases),
-                           " source sampling units were dropped."))
-        }
-        mapped_data <- mapped_data[complete_non_obs_cases, ]
-
-        #--------------------------------------------------------------------------#
-        # Split the data frame
-        f <- mapped_data[, non_obs_names]
-        # There is no more NA in f, but they may still remain some NA in
-        # observational data (i.e. in r and n? columns)
-        #split_data <- base::split(mapped_data, f = f) #, lex.order = TRUE)... only in most recent R version # Only cosmetic (to get a nice order)
-#==============================================================================#
+    #--------------------------------------------------------------------------#
+    # Manage uncomplete non-observational cases
+    complete_non_obs_cases <- complete.cases(mapped_data[, non_obs_names])
+    if (!all(complete_non_obs_cases)) {
+      warning(paste0(
+        "To get even clumps of individuals, a total of ",
+        sum(!complete_non_obs_cases),
+        " source sampling units were dropped."
+      ))
     }
-    split_data <- base::split(mapped_data, f, drop, ...)
-#==============================================================================#
-    if (!missing(unit_size)) {
-        #--------------------------------------------------------------------------#
-        # Rename the variables ## TODO: NEW
-        split_data <- lapply(split_data, function(sub_data) {
-            colnames_sub_data <- colnames(sub_data)
-            tmp_vars <- colnames_sub_data[grep("tmp_", colnames_sub_data)]
-            lapply(tmp_vars, function(tmp_var) {
-                new_var <- sub("tmp_", "", tmp_var)
-                sub_data[[new_var]] <<- sub_data[[tmp_var]]
-                sub_data[[tmp_var]]             <<- NULL
-            })
-            sub_data
-        })
-    }
-#==============================================================================#
+    mapped_data <- mapped_data[complete_non_obs_cases, ]
 
-    ## below droplevels just in case there were factors that need to be "cleaned" aftre the spliting
-    lapply(split_data, function(subx) unmap_data(droplevels(subx), source_object = x))
+    #--------------------------------------------------------------------------#
+    # Split the data frame
+    f <- mapped_data[, non_obs_names]
+    # There is no more NA in f, but they may still remain some NA in
+    # observational data (i.e. in r and n? columns)
+    #split_data <- base::split(mapped_data, f = f) #, lex.order = TRUE)... only in most recent R version # Only cosmetic (to get a nice order)
+    #==============================================================================#
+  }
+  split_data <- base::split(mapped_data, f, drop, ...)
+  #==============================================================================#
+  if (!missing(unit_size)) {
+    #--------------------------------------------------------------------------#
+    # Rename the variables ## TODO: NEW
+    split_data <- lapply(split_data, function(sub_data) {
+      colnames_sub_data <- colnames(sub_data)
+      tmp_vars <- colnames_sub_data[grep("tmp_", colnames_sub_data)]
+      lapply(tmp_vars, function(tmp_var) {
+        new_var <- sub("tmp_", "", tmp_var)
+        sub_data[[new_var]] <<- sub_data[[tmp_var]]
+        sub_data[[tmp_var]] <<- NULL
+      })
+      sub_data
+    })
+  }
+  #==============================================================================#
+
+  ## below droplevels just in case there were factors that need to be "cleaned" aftre the spliting
+  lapply(
+    split_data,
+    function(subx) unmap_data(droplevels(subx), source_object = x)
+  )
 }
 
 # TODO: unsplit
@@ -882,30 +947,29 @@ threshold <- function(data, value, ...) UseMethod("threshold")
 #' @export
 #------------------------------------------------------------------------------#
 threshold.numeric <- function(data, value = 0, ...) {
-    ifelse(data <= value, 0, 1)
+  ifelse(data <= value, 0, 1)
 }
 
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
 threshold.intensity <- function(data, value = 0, ...) {
-    mapped_data <- map_data(data)
-    mapped_data[["i"]] <- ifelse((mapped_data[["i"]] <= value), 0, 1)
-    if ("n" %in% colnames(mapped_data)) {
-        mapped_data[["n"]] <- 1
-    }
-    unmap_data(mapped_data, data)
+  mapped_data <- map_data(data)
+  mapped_data[["i"]] <- ifelse((mapped_data[["i"]] <= value), 0, 1)
+  if ("n" %in% colnames(mapped_data)) {
+    mapped_data[["n"]] <- 1
+  }
+  unmap_data(mapped_data, data)
 }
 
 #------------------------------------------------------------------------------#
 # TODO: to keep below?
 is.completeArray <- function(object) {
-    dt <- as.data.frame(object, fields = c("space", "time"))
-    ref <- expand.grid(lapply(dt, unique))
-    #names(dt) <- names(ref) <- make.names(rep("X", ncol(dt)), unique = TRUE)
-    res <- merge(dt, ref, all = TRUE)
-    if (nrow(res) == nrow(dt)) return(TRUE)
-    else return(FALSE)
+  dt <- as.data.frame(object, fields = c("space", "time"))
+  ref <- expand.grid(lapply(dt, unique))
+  #names(dt) <- names(ref) <- make.names(rep("X", ncol(dt)), unique = TRUE)
+  res <- merge(dt, ref, all = TRUE)
+  if (nrow(res) == nrow(dt)) return(TRUE) else return(FALSE)
 }
 
 #------------------------------------------------------------------------------#
@@ -950,94 +1014,140 @@ as.character.severity <- function(x, ...) "<severity object>"
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
-plot.intensity <- function(x, y, ..., type = c("spatial", "temporal", "all"),
-                           tile = TRUE, pch = 22, legend.position = "right",
-                           grayscale = FALSE) {
+plot.intensity <- function(
+  x,
+  y,
+  ...,
+  type = c("spatial", "temporal", "all"),
+  tile = TRUE,
+  pch = 22,
+  legend.position = "right",
+  grayscale = FALSE
+) {
+  type <- match.arg(type)
 
-    type <- match.arg(type)
+  #TODO: if (!missing(y)) ...
+  #mapping <- attr(x, "mapping")
+  mapped_data <- map_data(x)
+  label <- lapply(x$mapping, deparse) # TODO: useful?
 
-    #TODO: if (!missing(y)) ...
-    #mapping <- attr(x, "mapping")
-    mapped_data <- map_data(x)
-    label       <- lapply(x$mapping, deparse) # TODO: useful?
+  possible_temporal <- ("t" %in% colnames(mapped_data)) # TODO: More security here
+  possible_x_spatial <- ("x" %in% colnames(mapped_data)) # TODO: More security here
+  possible_y_spatial <- ("y" %in% colnames(mapped_data)) # TODO: More security here
+  possible_spatial <- possible_x_spatial || possible_y_spatial # TODO: More security here
 
-    possible_temporal  <- ("t" %in% colnames(mapped_data)) # TODO: More security here
-    possible_x_spatial <- ("x" %in% colnames(mapped_data)) # TODO: More security here
-    possible_y_spatial <- ("y" %in% colnames(mapped_data)) # TODO: More security here
-    possible_spatial   <- possible_x_spatial || possible_y_spatial # TODO: More security here
+  max_scale <- ifelse(
+    class(x)[1] == "incidence",
+    max(mapped_data[["n"]]),
+    max(mapped_data[["i"]])
+  )
+  fill_breaks <- if (max_scale <= 10) seq(0, max_scale) else waiver()
+  fill_limits <- if (max_scale <= 10) range(fill_breaks) else c(0, max_scale)
 
-    max_scale <- ifelse(class(x)[1] == "incidence",
-                        max(mapped_data[["n"]]),
-                        max(mapped_data[["i"]]))
-    fill_breaks <- if (max_scale <= 10) seq(0, max_scale)  else waiver()
-    fill_limits <- if (max_scale <= 10) range(fill_breaks) else c(0, max_scale)
+  color_high <- ifelse(grayscale, "black", "red")
 
-    color_high <- ifelse(grayscale, "black", "red")
+  # Temporal figure
+  if (type %in% c("temporal", "all") && possible_temporal) {
+    nt <- length(unique(mapped_data$t))
+    ni <- length(unique(mapped_data$i))
+    t_breaks <- if (nt <= 10) unique(mapped_data$t) else waiver()
+    i_breaks <- if (ni <= 10) unique(mapped_data$i) else waiver()
+    gg <- ggplot()
+    gg <- gg +
+      geom_jitter(
+        data = mapped_data,
+        mapping = aes(t, i),
+        alpha = 0.2,
+        width = 0.2,
+        height = 0
+      )
+    gg <- gg +
+      stat_summary(
+        data = mapped_data,
+        mapping = aes(t, i),
+        fun = "mean",
+        geom = "line",
+        color = color_high,
+        linetype = "dashed"
+      )
+    gg <- gg +
+      stat_summary(
+        data = mapped_data,
+        mapping = aes(t, i, group = t),
+        fun.data = "mean_sdl",
+        fun.args = list(mult = 1),
+        geom = "pointrange", # default
+        color = color_high
+      )
+    gg <- gg + scale_x_continuous("Time (t)", breaks = t_breaks)
+    gg <- gg +
+      scale_y_continuous(
+        paste0(tocamel(class(x)[1]), " (i)"),
+        breaks = i_breaks
+      )
+    gg <- gg + theme_bw()
+    print(gg)
+  }
 
-    # Temporal figure
-    if (type %in% c("temporal", "all") && possible_temporal) {
-        nt <- length(unique(mapped_data$t))
-        ni <- length(unique(mapped_data$i))
-        t_breaks <- if(nt <= 10) unique(mapped_data$t) else waiver()
-        i_breaks <- if(ni <= 10) unique(mapped_data$i) else waiver()
-        gg <- ggplot()
-        gg <- gg + geom_jitter(data = mapped_data, mapping = aes(t, i),
-                               alpha = 0.2, width = 0.2, height = 0)
-        gg <- gg + stat_summary(data = mapped_data, mapping = aes(t, i),
-                                fun = "mean", geom = "line", color = color_high,
-                                linetype = "dashed")
-        gg <- gg + stat_summary(data = mapped_data,
-                                mapping = aes(t, i, group = t),
-                                fun.data = "mean_sdl", fun.args = list(mult = 1),
-                                geom = "pointrange", # default
-                                color = color_high)
-        gg <- gg + scale_x_continuous("Time (t)", breaks = t_breaks)
-        gg <- gg + scale_y_continuous(paste0(tocamel(class(x)[1]), " (i)"),
-                                      breaks = i_breaks)
-        gg <- gg + theme_bw()
-        print(gg)
+  # Spatial figure
+  if (type %in% c("spatial", "all") && possible_spatial) {
+    nx <- length(unique(mapped_data$x))
+    ny <- length(unique(mapped_data$y))
+    x_breaks <- if (nx <= 10) unique(mapped_data$x) else waiver()
+    y_breaks <- if (ny <= 10) unique(mapped_data$y) else waiver()
+    gg <- ggplot()
+    if (tile) {
+      gg <- gg +
+        geom_raster(data = mapped_data, mapping = aes(x, y, fill = i), ...)
+      gg <- gg +
+        scale_x_continuous(
+          "Spatial dim 1 (x)",
+          breaks = x_breaks,
+          expand = c(0, 0)
+        )
+      gg <- gg +
+        scale_y_continuous(
+          "Spatial dim 2 (y)",
+          breaks = y_breaks,
+          expand = c(0, 0)
+        )
+    } else {
+      gg <- gg +
+        geom_point(
+          data = mapped_data,
+          mapping = aes(x, y, fill = i),
+          pch = pch,
+          ...
+        )
+      gg <- gg + scale_x_continuous("Spatial dim 1 (x)", breaks = x_breaks)
+      gg <- gg + scale_y_continuous("Spatial dim 2 (y)", breaks = y_breaks)
     }
-
-    # Spatial figure
-    if (type %in% c("spatial", "all") && possible_spatial) {
-        nx <- length(unique(mapped_data$x))
-        ny <- length(unique(mapped_data$y))
-        x_breaks <- if(nx <= 10) unique(mapped_data$x) else waiver()
-        y_breaks <- if(ny <= 10) unique(mapped_data$y) else waiver()
-        gg <- ggplot()
-        if (tile) {
-            gg <- gg + geom_raster(data = mapped_data,
-                                   mapping = aes(x, y, fill = i), ...)
-            gg <- gg + scale_x_continuous("Spatial dim 1 (x)",
-                                          breaks = x_breaks, expand = c(0, 0))
-            gg <- gg + scale_y_continuous("Spatial dim 2 (y)",
-                                          breaks = y_breaks, expand = c(0, 0))
-        } else {
-            gg <- gg + geom_point(data = mapped_data,
-                                  mapping = aes(x, y, fill = i), pch = pch, ...)
-            gg <- gg + scale_x_continuous("Spatial dim 1 (x)",
-                                          breaks = x_breaks)
-            gg <- gg + scale_y_continuous("Spatial dim 2 (y)",
-                                          breaks = y_breaks)
-        }
-        gg <- gg + scale_fill_gradient(paste0(tocamel(class(x)[1]), " (i)"),
-                                       low = "white", high = color_high,
-                                       guide = guide_legend(reverse = TRUE),
-                                       breaks = fill_breaks,
-                                       limits = fill_limits)
-        gg <- gg + theme_bw() +
-            theme(panel.grid = element_blank()) +
-            theme(legend.position = legend.position)
-        gg <- gg + coord_fixed() # To get squares in any case
-        if (possible_temporal) {
-            nt <- length(unique(mapped_data$t))
-            gg <- gg + facet_wrap(~ t, labeller = label_both, # TODO: Improve labeller to add "Time" everywhere
-                                  # To get a pretty output:
-                                  nrow = ifelse(nt <= 3, 1, floor(sqrt(nt))))
-        }
-        print(gg)
+    gg <- gg +
+      scale_fill_gradient(
+        paste0(tocamel(class(x)[1]), " (i)"),
+        low = "white",
+        high = color_high,
+        guide = guide_legend(reverse = TRUE),
+        breaks = fill_breaks,
+        limits = fill_limits
+      )
+    gg <- gg +
+      theme_bw() +
+      theme(panel.grid = element_blank()) +
+      theme(legend.position = legend.position)
+    gg <- gg + coord_fixed() # To get squares in any case
+    if (possible_temporal) {
+      nt <- length(unique(mapped_data$t))
+      gg <- gg +
+        facet_wrap(
+          ~t,
+          labeller = label_both, # TODO: Improve labeller to add "Time" everywhere
+          # To get a pretty output:
+          nrow = ifelse(nt <= 3, 1, floor(sqrt(nt)))
+        )
     }
+    print(gg)
+  }
 
-    invisible(NULL)
-
+  invisible(NULL)
 }
