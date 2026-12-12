@@ -593,6 +593,10 @@ clust_P <- function(
 
   # Randomization procedure:
   idx <- seq_len(nrow(flow)) # or: seq_len(length(start))
+  # Units sharing the same count form a group (exact equality, as with ==).
+  # Independent of the permutation, so computed once.
+  grp_levels <- unique(start)
+  grp <- match(start, grp_levels)
   randomizations <- pbapply::pblapply(
     seq_len(nperm),
     function(i1) {
@@ -600,31 +604,22 @@ clust_P <- function(
       new_start <- start[rand_idx]
       opt_transport <- wrap_transport(new_start, end, cost, method)
       opt_transport <- as.matrix(opt_transport, dim_mat)
-      idx_same_count <- lapply(idx, function(i2) which(new_start == start[i2]))
-      res_Yci <- vapply(
-        seq_along(idx_same_count),
-        function(i2) {
-          mean(vapply(
-            seq_along(idx_same_count[[i2]]),
-            function(x) {
-              costTotiCPP(idx_same_count[[i2]][x], opt_transport, cost)
-            },
-            numeric(1L)
-          ))
-        },
+      # Cost of every unit in one pass (== costTotiCPP() for each unit).
+      cost_flows_perm_i <- costTotCPP(opt_transport, cost)
+      # Yci: mean cost over the permuted units sharing unit i's count.
+      grp_mean <- vapply(
+        split(
+          cost_flows_perm_i,
+          factor(grp[rand_idx], levels = seq_along(grp_levels))
+        ),
+        mean,
         numeric(1L)
       )
-      res_Yii <- vapply(
-        idx,
-        costTotiCPP,
-        numeric(1L),
-        opt_transport,
-        cost
-      )
+      res_Yci <- unname(grp_mean[grp])
+      res_Yii <- cost_flows_perm_i
       # Due to the convention, only positive values (donor units) are added up
       # to compute Ea.
-      cost_flows_perm <- costTotCPP(opt_transport, cost)
-      Ea <- sum(cost_flows_perm[cost_flows_perm >= 0]) # Donors
+      Ea <- sum(cost_flows_perm_i[cost_flows_perm_i >= 0]) # Donors
       list(
         flow = opt_transport,
         idx = rand_idx,
@@ -642,13 +637,7 @@ clust_P <- function(
   Yis <- simplify2array(lapply(randomizations, function(x) x[["Yii"]]))
   Yis <- rowMeans(abs(Yis))
   Y0 <- mean(Ycs) # Must be equal to: mean(Yis)
-  Yi <- vapply(
-    idx,
-    costTotiCPP,
-    numeric(1L),
-    flow,
-    cost
-  )
+  Yi <- costTotCPP(flow, cost)
   clust <- ((Yi * Y0) / (Yis * Ycs))
   Ea <- unlist(lapply(randomizations, function(x) x[["cost_flows_perm"]]))
 
@@ -680,28 +669,6 @@ clust_LMX <- function(
   } else {
     op <- pbapply::pboptions(type = "none")
   }
-
-  # Randomization procedure:
-  idx <- seq_len(nrow(flow)) # or: seq_len(length(start))
-  randomizations <- pbapply::pblapply(
-    seq_len(nperm),
-    function(i1) {
-      vapply(
-        idx,
-        function(i2) {
-          sub_idx <- idx[idx != i2]
-          rand_idx <- sample(sub_idx)
-          rand_idx <- append(rand_idx, i2, after = i2 - 1)
-          new_start <- start[rand_idx]
-          opt_transport <- wrap_transport(new_start, end, cost, method)
-          opt_transport <- as.matrix(opt_transport, dim_mat)
-          costTotiCPP(i2, opt_transport, cost)
-        },
-        numeric(1L)
-      )
-    },
-    cl = threads
-  )
 
   # Randomization procedure:
   idx <- seq_len(nrow(flow)) # or: seq_len(length(start))
