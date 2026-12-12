@@ -22,7 +22,7 @@ License: MIT + file LICENSE
 URL: https://github.com/chgigot/epiphy, https://chgigot.github.io/epiphy/
 BugReports: https://github.com/chgigot/epiphy/issues
 Depends:
-    R (>= 4.0)
+    R (>= 4.1)
 Imports:
     ggplot2,
     grDevices,
@@ -38,7 +38,6 @@ Suggests:
     emdbook,
     emdist,
     knitr,
-    magrittr,
     MASS,
     rmarkdown,
     spdep,
@@ -50,6 +49,7 @@ VignetteBuilder:
     knitr
 Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
+Language: en-US
 LazyData: true
 Collate: 
     'RcppExports.R'

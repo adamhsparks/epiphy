@@ -34,10 +34,9 @@ under its logarithmic form as: \code{log(s^2) = log(a) + b log(Y)}, with:
 of incidence data, and the absolute value in case of count data.
 }
 \examples{
-require(magrittr)
 my_data <- do.call(c, lapply(citrus_ctv, function(citrus_field) {
-   incidence(citrus_field) \%>\%
-       clump(unit_size = c(x = 3, y = 3)) \%>\%
+   incidence(citrus_field) |>
+       clump(unit_size = c(x = 3, y = 3)) |>
        split(by = "t")
 }))
 # my_data is a list of incidence object, each one corresponding to a given

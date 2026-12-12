@@ -29,10 +29,9 @@ NULL
 #' @return A \code{power_law} object.
 #'
 #' @examples
-#' require(magrittr)
 #' my_data <- do.call(c, lapply(citrus_ctv, function(citrus_field) {
-#'    incidence(citrus_field) %>%
-#'        clump(unit_size = c(x = 3, y = 3)) %>%
+#'    incidence(citrus_field) |>
+#'        clump(unit_size = c(x = 3, y = 3)) |>
 #'        split(by = "t")
 #' }))
 #' # my_data is a list of incidence object, each one corresponding to a given
@@ -310,8 +309,7 @@ plot.power_law <- function(
 #' # Other syntaxes:
 #' inputs <- list(Ai = Ai, slope = slope, n = n)
 #' a2a(inputs, "ai")
-#' require(magrittr)
-#' inputs %>% a2a("ai")
+#' inputs |> a2a("ai")
 #'
 #' @export
 #------------------------------------------------------------------------------#

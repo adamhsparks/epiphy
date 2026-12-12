@@ -21,16 +21,17 @@ severity(data, mapping, keep_only_std = TRUE)
 entry).}
 
 \item{mapping}{A \code{mapping} object, created with \code{mapping()} or
-  \code{mapping_()} functions. ... A vector with all the corresponding variables. The different
-elements can be named (names of the elements) of the data frame in the
-incidence object), or unnamed. In the latter case, elements must be
-correctly ordered, i.e. x, y, z, t, r and then n. If variables in NULL,
-then only the 6 first ... will be take into account in the following (1, 2,
-...), i.e. the id of the value. All the 'parameters' need to be specified.}
+\code{mapping_()} functions. ... A vector with all the corresponding
+variables. The different elements can be named (names of the elements) of
+the data frame in the incidence object), or unnamed. In the latter case,
+elements must be correctly ordered, i.e. x, y, z, t, r and then n. If
+variables in `NULL`, then only the 6 first `...` will be take into account
+in the following (1, 2, ...), i.e., the id of the value. All the
+'parameters' need to be specified.}
 
 \item{keep_only_std}{Are only standard names kept when proceeding to mapping?
-Setting \code{keep_only_std} to TRUE may be useful for subsequent data splitting
-using extra labels.}
+Setting \code{keep_only_std} to TRUE may be useful for subsequent data
+splitting using extra labels.}
 }
 \value{
 An \code{intensity} object.
@@ -92,7 +93,7 @@ diseased unit per sampling unit (r) and the total number of units per
 sampling unit (n). Note that in its current implementation, n is supposed to
 be the same for a whole data set. Unequal sampling units are not implemented
 yet. Finally, for \code{\link{severity}}, r is positive real ranging from 0
-to 1 and depecting a percentage.
+to 1 and depicting a percentage.
 
 space A data frame containing only spatial information. Each row
   corresponds to a sampling unit. By convention, the first 3 columns are
@@ -102,7 +103,7 @@ time A data frame containing temporal information. By convention, the
   first column is named \code{t}.
 
 obs A data frame containing disease observations themselves. The name
-  of the columns may differ between the sub-class chosed to record the data.
+  of the columns may differ between the sub-class chosen to record the data.
 
 Note that it is possible to create a "severity" object but no statistical
 tools are currently implemented to deal with such an object.

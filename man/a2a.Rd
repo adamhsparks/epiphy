@@ -66,7 +66,6 @@ a2a(Ai, slope, n, from = "Ai", to = "ai")
 # Other syntaxes:
 inputs <- list(Ai = Ai, slope = slope, n = n)
 a2a(inputs, "ai")
-require(magrittr)
-inputs \%>\% a2a("ai")
+inputs |> a2a("ai")
 
 }

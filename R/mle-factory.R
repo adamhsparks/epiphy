@@ -13,7 +13,7 @@ NULL
 #'
 #' By default, this function performs a maximum likelihood estimation for one or
 #' several parameters, but it can be used for any other optimization problems.
-#' The interface is intented to be rather simple while allowing more advanced
+#' The interface is intended to be rather simple while allowing more advanced
 #' parametrizations.
 #'
 #' The \code{\link[stats]{optim}} tool does the hard work under the hood. Extra
@@ -63,9 +63,7 @@ NULL
 #' res
 #' summary(res)
 #'
-#' # Using the magrittr syntax:
-#' require(magrittr)
-#' data %>% smle(ll_logis)
+#' data |> smle(ll_logis)
 #'
 #' # Comparision with the output of fitdistr (MASS package), which works for a
 #' # limited number of predefined distributions:
@@ -73,11 +71,10 @@ NULL
 #' fitdistr(data, "logistic")
 #'
 #' # Example with an intensity object:
-#' require(magrittr)
 #' require(dplyr)
-#' data <- tomato_tswv$field_1929 %>%
-#'     filter(t == 1) %>%
-#'     incidence() %>%
+#' data <- tomato_tswv$field_1929 |>
+#'     filter(t == 1) |>
+#'     incidence() |>
 #'     clump(unit_size = c(x = 3, y = 3))
 #' ll_betabinom <- function(data, param) {
 #'     sum(dbetabinom(x = data[["i"]], size = data[["n"]],
@@ -134,11 +131,18 @@ smle.default <- function(data, f, param_init, max = TRUE, ...) {
         param_init <- as.data.frame(param_init)
       }
       get_named_col <- function(x, name) {
-        if (!is.null(col <- x[[name]])) setNames(x[[name]], rownames(x)) else
-          NULL # Works, return NULL in a list => nothing happen
+        if (!is.null(col <- x[[name]])) {
+          setNames(x[[name]], rownames(x))
+        } else {
+          NULL
+        } # Works, return NULL in a list => nothing happen
       }
-      if (is.null(dots$lower)) dots$lower <- get_named_col(param_init, "lower")
-      if (is.null(dots$upper)) dots$upper <- get_named_col(param_init, "upper")
+      if (is.null(dots$lower)) {
+        dots$lower <- get_named_col(param_init, "lower")
+      }
+      if (is.null(dots$upper)) {
+        dots$upper <- get_named_col(param_init, "upper")
+      }
       param_init <- get_named_col(param_init, "start") # data frame param_init is overwritten with a vector here
     }
   } else {
@@ -167,8 +171,12 @@ smle.default <- function(data, f, param_init, max = TRUE, ...) {
   if (is.null(dots$method)) {
     dots$method <- "L-BFGS-B"
   }
-  if (is.null(dots$lower)) dots$lower <- eval(formals(optim)[["lower"]])
-  if (is.null(dots$upper)) dots$upper <- eval(formals(optim)[["upper"]])
+  if (is.null(dots$lower)) {
+    dots$lower <- eval(formals(optim)[["lower"]])
+  }
+  if (is.null(dots$upper)) {
+    dots$upper <- eval(formals(optim)[["upper"]])
+  }
 
   # Add missing optim's arguments
   dots <- c(

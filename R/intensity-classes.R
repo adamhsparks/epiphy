@@ -125,7 +125,7 @@ unmap_data <- function(mapped_data, source_object) {
     lapply(rev_mapping, eval, envir = mapped_data, enclos = NULL),
     stringsAsFactors = FALSE
   )
-  structure(
+  class(
     list(
       data = data,
       mapping = source_object$mapping,
@@ -139,51 +139,6 @@ unmap_data <- function(mapped_data, source_object) {
 #  Definition of "intensity" objects
 # (i.e. "count", "incidence", "severity" objects)
 #==============================================================================#
-
-#------------------------------------------------------------------------------#
-# Validity of intensity objects
-#------------------------------------------------------------------------------#
-valid_intensity <- function(object) {
-  ## intensity
-  if (!any(class(object) == "intensity")) stop("Must be an 'intensity' object.")
-  if (nrow(object$obs) == 0) stop("There must be at least one observation.")
-  #if (anyDuplicated(data.frame(object@space, object@time)) != 0)
-  #    stop("Data set with duplicated records.")
-  # BESOIN DE PRENDRE EN COMPTE LES LABELS / DE MEME POUR LA FUNCTION PRINT, ca doit apparaitre
-
-  ## count
-  if (any(class(object) == "count")) {
-    if (ncol(object$obs) != 1)
-      stop("Each record must have only one observation ('i').")
-    if (!all(names(object$obs) %in% "i"))
-      stop("Name of observation column must be 'i'.")
-    if (!all(is.wholenumber(object$obs)))
-      stop("Observation values must be integers.")
-    if (!all(object$obs[["i"]] >= 0)) stop("Observation values must be >= 0")
-  }
-
-  ## incidence
-  if (any(class(object) == "incidence")) {
-    if (ncol(object$obs) != 2)
-      stop("Each record must have two observations ('i' and 'n').")
-    if (!all(names(object$obs) %in% c("i", "n")))
-      stop("Names of observation columns must be 'i' and 'n'.")
-    if (!all(is.wholenumber(object$obs)))
-      stop("Observation values must be integers.")
-  }
-
-  ## severity
-  if (any(class(object) == "severity")) {
-    if (ncol(object$obs) != 1)
-      stop("Each record must have only one observation ('i').")
-    if (!all(names(object$obs) %in% "i"))
-      stop("Name of observation column must be 'i'.")
-    if (!all((object$obs >= 0) & (object$obs <= 1)))
-      stop("Observation values must between 0 and 1.")
-  }
-
-  TRUE
-}
 
 #------------------------------------------------------------------------------#
 # Initial checking and building of intensity object
@@ -203,10 +158,16 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
   #--------------------------------------------------------------------------#
   # Initial checks and attribution of a given code for each class (and struct?)
   # * type
-  if (missing(type)) stop("Missing 'type'.")
+  if (missing(type)) {
+    stop("Missing 'type'.", call. = FALSE)
+  }
   # * data
-  if (missing(data)) stop("Missing 'data'.")
-  if (!(is.data.frame(data))) stop("'data' must be a data frame.")
+  if (missing(data)) {
+    stop("Missing 'data'.", call. = FALSE)
+  }
+  if (!(is.data.frame(data))) {
+    stop("'data' must be a data frame.", call. = FALSE)
+  }
   # Subsequent verifications should be done in 'validity' function for each
   # object.
   data_header <- colnames(data) ## Redondant avec plus haut
@@ -216,8 +177,9 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
     mapping <- mapping_(paste0(data_std_names, "=", data_std_names))
     # checkings!!!
   } else {
-    if (isFALSE(inherits(mapping, class(mapping))))
+    if (isFALSE(inherits(mapping, class(mapping)))) {
       stop("'mapping' must be a mapping object.", call. = FALSE)
+    }
     names_mapping <- names(mapping) ## Redondant avec plus bas
     if (!all(i_std <- names_mapping %in% unlist(std_names)) && keep_only_std) {
       # TODO: What? keep_only_std here?
@@ -264,7 +226,7 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
 
   #--------------------------------------------------------------------------#
   # Return an "intensity" object
-  structure(
+  class(
     list(data = data, mapping = mapping, struct = struct),
     class = c(type, "intensity")
   )
@@ -314,7 +276,7 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
 #' sampling unit (n). Note that in its current implementation, n is supposed to
 #' be the same for a whole data set. Unequal sampling units are not implemented
 #' yet. Finally, for \code{\link{severity}}, r is positive real ranging from 0
-#' to 1 and depecting a percentage.
+#' to 1 and depicting a percentage.
 #'
 #' space A data frame containing only spatial information. Each row
 #'   corresponds to a sampling unit. By convention, the first 3 columns are
@@ -324,7 +286,7 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
 #'   first column is named \code{t}.
 #'
 #' obs A data frame containing disease observations themselves. The name
-#'   of the columns may differ between the sub-class chosed to record the data.
+#'   of the columns may differ between the sub-class chosen to record the data.
 #'
 #' Note that it is possible to create a "severity" object but no statistical
 #' tools are currently implemented to deal with such an object.
@@ -343,15 +305,16 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
 #' @param data A data frame. Each line corresponds to a record (or case, or
 #'     entry).
 #' @param mapping A \code{mapping} object, created with \code{mapping()} or
-#'     \code{mapping_()} functions. ... A vector with all the corresponding variables. The different
-#'   elements can be named (names of the elements) of the data frame in the
-#'   incidence object), or unnamed. In the latter case, elements must be
-#'   correctly ordered, i.e. x, y, z, t, r and then n. If variables in NULL,
-#'   then only the 6 first ... will be take into account in the following (1, 2,
-#'   ...), i.e. the id of the value. All the 'parameters' need to be specified.
+#'   \code{mapping_()} functions. ... A vector with all the corresponding
+#'   variables. The different elements can be named (names of the elements) of
+#'   the data frame in the incidence object), or unnamed. In the latter case,
+#'   elements must be correctly ordered, i.e. x, y, z, t, r and then n. If
+#'   variables in `NULL`, then only the 6 first `...` will be take into account
+#'   in the following (1, 2, ...), i.e., the id of the value. All the
+#'   'parameters' need to be specified.
 #' @param keep_only_std Are only standard names kept when proceeding to mapping?
-#'   Setting \code{keep_only_std} to TRUE may be useful for subsequent data splitting
-#'   using extra labels.
+#'   Setting \code{keep_only_std} to TRUE may be useful for subsequent data
+#'   splitting using extra labels.
 #'
 #' @return An \code{intensity} object.
 #'
@@ -817,7 +780,9 @@ split.intensity <- function(x, f, drop = FALSE, ..., by, unit_size) {
     stop("'by' and 'unit_size' cannot be provided at the same time.")
   }
   if (!missing(by)) {
-    if (!missing(f)) stop("f and by cannot be given at the same time.")
+    if (!missing(f)) {
+      stop("f and by cannot be given at the same time.")
+    }
     stopifnot(all(by %in% names(x$mapping)))
     f <- lapply(by, function(var) getElement(mapped_data, var))
   }

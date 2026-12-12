@@ -71,9 +71,7 @@ res <- smle(data, ll_logis)
 res
 summary(res)
 
-# Using the magrittr syntax:
-require(magrittr)
-data \%>\% smle(ll_logis)
+data |> smle(ll_logis)
 
 # Comparision with the output of fitdistr (MASS package), which works for a
 # limited number of predefined distributions:
@@ -81,11 +79,10 @@ require(MASS)
 fitdistr(data, "logistic")
 
 # Example with an intensity object:
-require(magrittr)
 require(dplyr)
-data <- tomato_tswv$field_1929 \%>\%
-    filter(t == 1) \%>\%
-    incidence() \%>\%
+data <- tomato_tswv$field_1929 |>
+    filter(t == 1) |>
+    incidence() |>
     clump(unit_size = c(x = 3, y = 3))
 ll_betabinom <- function(data, param) {
     sum(dbetabinom(x = data[["i"]], size = data[["n"]],

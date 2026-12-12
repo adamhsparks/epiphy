@@ -248,11 +248,11 @@ lloyd.default <- function(x, type = c("patchiness", "mean-crowding"), ...) {
   mc <- m + ((v / m) - 1)
   switch(
     type,
-    "patchiness" = {
+    patchiness = {
       name <- "Lloyd's index of patchiness"
       res <- mc / m
     },
-    "mean-crowding" = {
+    "mean-crowdin" = {
       name <- "Lloyd's mean crowding"
       res <- mc
     }

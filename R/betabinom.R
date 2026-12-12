@@ -104,7 +104,7 @@ pbetabinom <- function(
   q <- trunc(q)
   p <- sapply(
     q,
-    function(x)
+    function(x) {
       sum(vapply(
         0:x,
         dbetabinom,
@@ -113,8 +113,11 @@ pbetabinom <- function(
         shape1 = shape1,
         shape2 = shape2
       ))
+    }
   )
-  if (!lower.tail) p <- 1 - p
+  if (!lower.tail) {
+    p <- 1 - p
+  }
   if (log.p) log(p) else p
 }
 
@@ -134,12 +137,17 @@ qbetabinom <- function(
 ) {
   call <- match.call()
   list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
-  if (log.p) p <- exp(p)
+  if (log.p) {
+    p <- exp(p)
+  }
   q <- sapply(p, function(x) {
-    if (0 > x | x > 1) return(NaN)
+    if (0 > x | x > 1) {
+      return(NaN)
+    }
     y <- 0
-    while (x > pbetabinom(y, size = size, shape1 = shape1, shape2 = shape2))
+    while (x > pbetabinom(y, size = size, shape1 = shape1, shape2 = shape2)) {
       y <- y + 1
+    }
     y
   })
   if (lower.tail) q else size - q
@@ -156,12 +164,17 @@ rbetabinom <- function(n, size, prob, theta, shape1, shape2) {
 
 #------------------------------------------------------------------------------#
 #' @keywords internal
+#' @noRd
 #------------------------------------------------------------------------------#
 check_betabinom <- function(prob, theta, shape1, shape2) {
   #, env) {
   pair1 <- pair2 <- FALSE
-  if (!missing(prob) && !missing(theta)) pair1 <- TRUE
-  if (!missing(shape1) && !missing(shape2)) pair2 <- TRUE
+  if (!missing(prob) && !missing(theta)) {
+    pair1 <- TRUE
+  }
+  if (!missing(shape1) && !missing(shape2)) {
+    pair2 <- TRUE
+  }
   if (!xor(pair1, pair2)) {
     stop("(prob, theta) or (shape1, shape2) must be specified.")
   }

@@ -1,6 +1,7 @@
 #------------------------------------------------------------------------------#
 # Utilities
 #' @keywords internal
+#' @noRd
 #------------------------------------------------------------------------------#
 is.wholenumber <- function(x, tol = .Machine$double.eps^0.5) {
   return(abs(x - round(x)) < tol)
@@ -8,6 +9,7 @@ is.wholenumber <- function(x, tol = .Machine$double.eps^0.5) {
 
 #------------------------------------------------------------------------------#
 #' @keywords internal
+#' @noRd
 #------------------------------------------------------------------------------#
 epiphy_env <- new.env()
 epiphy_env$epsilon <- 1e-7
@@ -42,7 +44,7 @@ droplevels.list <- function(x, except = NULL, ...) {
 #' @export
 #------------------------------------------------------------------------------#
 logit <- function(x, rev = FALSE) {
-  if (!rev) log(x / (1 - x)) else 1 / (1 + exp(-x))
+  if (rev) 1 / (1 + exp(-x)) else log(x / (1 - x))
 }
 
 #------------------------------------------------------------------------------#
@@ -50,7 +52,7 @@ logit <- function(x, rev = FALSE) {
 #' @export
 #------------------------------------------------------------------------------#
 probit <- function(x, rev = FALSE) {
-  if (!rev) qnorm(x) else pnorm(x)
+  if (rev) pnorm(x) else qnorm(x)
 }
 
 #------------------------------------------------------------------------------#
@@ -58,7 +60,7 @@ probit <- function(x, rev = FALSE) {
 #' @export
 #------------------------------------------------------------------------------#
 cloglog <- function(x, rev = FALSE) {
-  if (!rev) log(-log(1 - x)) else 1 - exp(-exp(x))
+  if (rev) 1 - exp(-exp(x)) else log(-log(1 - x))
 }
 
 #------------------------------------------------------------------------------#

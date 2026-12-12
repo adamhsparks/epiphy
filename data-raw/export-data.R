@@ -11,7 +11,7 @@ library(devtools)
 #------------------------------------------------------------------------------#
 wide2long <- function(data) {
   data$x <- as.integer(row.names(data))
-  res <- data %>% gather(y, value, -x)
+  res <- data |> gather(y, value, -x)
   # substring(...) because R gives 'V#' as default column names
   res$y <- as.integer(substring(res$y, 2))
   res
@@ -27,7 +27,7 @@ generateGrid <- function(data, times) {
     t = times,
     KEEP.OUT.ATTRS = FALSE
   )
-  res <- res %>% arrange(x, y, t)
+  res <- res |> arrange(x, y, t)
   res$i <- 0
   res$n <- 0
   res
@@ -204,8 +204,8 @@ use_data(codling_moths)
 #     my_data$ym <- (my_data$y - 1) * 1.8
 #     my_data$t  <- year
 #
-#     my_data <- my_data %>%
-#         select(x, y, xm, ym, t, r, n) %>%
+#     my_data <- my_data |>
+#         select(x, y, xm, ym, t, r, n) |>
 #         arrange(x, y, t)
 #
 #     my_data
@@ -226,7 +226,7 @@ use_data(codling_moths)
 #     my_data_3 <- bind_rows(reorg(my_data_1, 1996),
 #                            reorg(my_data_2, 1997))
 #
-#     #with(my_data_3 %>% filter(i == 1, t == 1997),
+#     #with(my_data_3 |> filter(i == 1, t == 1997),
 #     #     plot(xm, ym, pch = 19, col = rgb(0,0,0,1), yaxt = "n"))
 #     #axis(2, at = seq(0, 90, by = 10), las = 2)
 #
