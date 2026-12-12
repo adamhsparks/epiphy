@@ -89,7 +89,8 @@ sadie.data.frame <- function(
   verbose = TRUE
 ) {
   dots <- list(...)
-  if (is.null(call <- dots[["call"]])) {
+  call <- dots[["call"]]
+  if (is.null(call)) {
     call <- match.call()
   }
 
@@ -582,10 +583,10 @@ clust_P <- function(
   method = "shortsimplex",
   verbose = TRUE
 ) {
-  if (!verbose) {
-    op <- pbapply::pboptions(type = "none")
-  } else {
+  if (verbose) {
     cat("Computation of Perry's indices:\n")
+  } else {
+    op <- pbapply::pboptions(type = "none")
   }
 
   # Randomization procedure:
@@ -613,10 +614,10 @@ clust_P <- function(
       )
       res_Yii <- vapply(
         idx,
-        function(x) {
-          costTotiCPP(x, opt_transport, cost)
-        },
-        numeric(1L)
+        costTotiCPP,
+        numeric(1L),
+        opt_transport,
+        cost
       )
       # Due to the convention, only positive values (donor units) are added up
       # to compute Ea.
@@ -641,10 +642,10 @@ clust_P <- function(
   Y0 <- mean(Ycs) # Must be equal to: mean(Yis)
   Yi <- vapply(
     idx,
-    function(x) {
-      costTotiCPP(x, flow, cost)
-    },
-    numeric(1L)
+    costTotiCPP,
+    numeric(1L),
+    flow,
+    cost
   )
   clust <- ((Yi * Y0) / (Yis * Ycs))
   Ea <- unlist(lapply(randomizations, function(x) x[["cost_flows_perm"]]))
@@ -672,10 +673,10 @@ clust_LMX <- function(
   method = "shortsimplex",
   verbose = TRUE
 ) {
-  if (!verbose) {
-    op <- pbapply::pboptions(type = "none")
-  } else {
+  if (verbose) {
     cat("Computation of Li-Madden-Xu's indices:\n")
+  } else {
+    op <- pbapply::pboptions(type = "none")
   }
 
   # Randomization procedure:

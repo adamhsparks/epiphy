@@ -66,7 +66,8 @@
 dbetabinom <- function(x, size, prob, theta, shape1, shape2, log = FALSE) {
   list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
   lpmf <- rep(-Inf, length(x))
-  if (!all(int <- is.wholenumber(x))) {
+  int <- is.wholenumber(x)
+  if (!all(int)) {
     call <- match.call()
     warning(
       paste0(
@@ -102,7 +103,7 @@ pbetabinom <- function(
   # TODO: Double-check.
   list2env(check_betabinom(prob, theta, shape1, shape2), envir = environment())
   q <- trunc(q)
-  p <- sapply(
+  p <- vapply(
     q,
     function(x) {
       sum(vapply(
@@ -113,7 +114,8 @@ pbetabinom <- function(
         shape1 = shape1,
         shape2 = shape2
       ))
-    }
+    },
+    numeric(1L)
   )
   if (!lower.tail) {
     p <- 1 - p
@@ -140,7 +142,7 @@ qbetabinom <- function(
   if (log.p) {
     p <- exp(p)
   }
-  q <- sapply(p, function(x) {
+  q <- vapply(p, function(x) {
     if (0 > x | x > 1) {
       return(NaN)
     }
@@ -149,7 +151,7 @@ qbetabinom <- function(
       y <- y + 1
     }
     y
-  })
+  }, numeric(1L))
   if (lower.tail) q else size - q
 }
 

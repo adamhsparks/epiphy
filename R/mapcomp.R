@@ -82,7 +82,8 @@ mapcomp.data.frame <- function(
   }
 
   dots <- list(...)
-  if (is.null(call <- dots[["call"]])) {
+  call <- dots[["call"]]
+  if (is.null(call)) {
     call <- match.call()
   }
   # data structure:

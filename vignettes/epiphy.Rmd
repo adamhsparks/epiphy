@@ -268,10 +268,10 @@ count(arthropods) %>%
     clump(unit_size = c(x = 3, y = 3)) %>%
     split(by = "t") %>%
     lapply(agg_index) %T>%
-    (function(x) plot(sapply(x, function(xx) xx$index), type = "b",
+    (function(x) plot(vapply(x, function(xx) xx$index, numeric(1L)), type = "b",
                       xlab = "Observation sequence",
                       ylab = "Aggregation index")) %>%
-    sapply(function(x) chisq.test(x)$p.value)
+    vapply(function(x) chisq.test(x)$p.value, numeric(1L))
 ```
 
 ## References

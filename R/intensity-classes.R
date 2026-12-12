@@ -51,7 +51,7 @@ mapping <- function(...) {
 #------------------------------------------------------------------------------#
 mapping_ <- function(x) {
   trim <- function(x) gsub("^[[:space:]]+|[[:space:]]+$", "", x)
-  splitted <- lapply(strsplit(x, "="), trim)
+  splitted <- lapply(strsplit(x, "=", fixed = TRUE), trim)
   map <- lapply(splitted, tail, n = 1L)
   names(map) <- vapply(splitted, head, n = 1L, FUN.VALUE = character(1))
   map <- lapply(map, as.name)
@@ -64,7 +64,7 @@ mapping_ <- function(x) {
 #' @export
 #------------------------------------------------------------------------------#
 remap <- function(data, mapping, keep_only_std = TRUE) {
-  stopifnot(any(class(data) == "intensity"))
+  stopifnot(inherits(data, "intensity"))
   init_intensity(data$data, mapping, keep_only_std, type = is(data))
 }
 
@@ -181,7 +181,8 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
       stop("'mapping' must be a mapping object.", call. = FALSE)
     }
     names_mapping <- names(mapping) ## Redondant avec plus bas
-    if (!all(i_std <- names_mapping %in% unlist(std_names)) && keep_only_std) {
+    i_std <- names_mapping %in% unlist(std_names)
+    if (!all(i_std) && keep_only_std) {
       # TODO: What? keep_only_std here?
       #warning("Dropping unrelevant names in mapping.") # NOT CLEAR
       mapping <- mapping[i_std]
@@ -487,16 +488,16 @@ print.intensity <- function(x, ...) {
   heading <- colnames(x$data)
   mapping_from <- names(x$mapping)
   mapping_to <- unname(as.character(x$mapping))
-  idx_col <- sapply(heading, function(col) {
+  idx_col <- vapply(heading, function(col) {
     x <- which(mapping_to == col)
-    ifelse(length(x) == 1, x, NA)
-  })
+    if (length(x) == 1) x else NA_integer_
+  }, integer(1L))
   test <- as.character(mapping_from[idx_col])
   test[!is.na(test)] <- paste0("[", test[!is.na(test)], "]")
   test[is.na(test)] <- "."
   test <- setNames(test, heading)
   nrow <- nrow(x$data)
-  nrow_max <- ifelse(nrow > 6, 6, nrow)
+  nrow_max <- pmin(nrow, 6)
   chr_data <- x$data[1:nrow_max, ]
   chr_data[] <- lapply(chr_data, as.character) # To avoid problems with factor (labels) column: niveau de facteur incorrect, NAs générés
   a <- data.frame(rbind(names(test), chr_data), row.names = c("", 1:nrow_max))
@@ -690,7 +691,7 @@ clump.intensity <- function(
   # Define groups
 
   # exemple avec incidence(hop_viruses$HpLV, mapping(x=xm,y=ym))
-  invisible(lapply(seq_len(length(unit_size)), function(i1) {
+  for (i1 in seq_along(unit_size)) {
     id <- names(unit_size)[i1]
     val <- mapped_data[[id]]
     val <- (val - min(val)) ## Rescale with 0 as a tmp new base in ordre to Gérer aussi le cas du zér0 !!!
@@ -698,8 +699,8 @@ clump.intensity <- function(
     if (length(unique(table(tmp))) > 1) {
       tmp[tmp == max(tmp)] <- NA
     }
-    mapped_data[[id]] <<- tmp # mapped_data remains a data frame here.
-  }))
+    mapped_data[[id]] <- tmp # mapped_data remains a data frame here.
+  }
 
   #--------------------------------------------------------------------------#
   # Manage uncomplete non-observational cases
@@ -815,7 +816,7 @@ split.intensity <- function(x, f, drop = FALSE, ..., by, unit_size) {
 
     # TODO : Gérer aussi le cas du zér0 !!!
     # exemple avec incidence(hop_viruses$HpLV, mapping(x=xm,y=ym))
-    invisible(lapply(seq_len(length(unit_size)), function(i1) {
+    invisible(lapply(seq_along(unit_size), function(i1) {
       id <- names(unit_size)[i1]
       tmp <- ceiling(mapped_data[[id]] / unit_size[[id]])
       if (length(unique(table(tmp))) > 1) {
@@ -854,9 +855,9 @@ split.intensity <- function(x, f, drop = FALSE, ..., by, unit_size) {
     # Rename the variables ## TODO: NEW
     split_data <- lapply(split_data, function(sub_data) {
       colnames_sub_data <- colnames(sub_data)
-      tmp_vars <- colnames_sub_data[grep("tmp_", colnames_sub_data)]
+      tmp_vars <- colnames_sub_data[grep("tmp_", colnames_sub_data, fixed = TRUE)]
       lapply(tmp_vars, function(tmp_var) {
-        new_var <- sub("tmp_", "", tmp_var)
+        new_var <- sub("tmp_", "", tmp_var, fixed = TRUE)
         sub_data[[new_var]] <<- sub_data[[tmp_var]]
         sub_data[[tmp_var]] <<- NULL
       })
@@ -912,7 +913,7 @@ threshold <- function(data, value, ...) UseMethod("threshold")
 #' @export
 #------------------------------------------------------------------------------#
 threshold.numeric <- function(data, value = 0, ...) {
-  ifelse(data <= value, 0, 1)
+  as.integer(data > value)
 }
 
 #------------------------------------------------------------------------------#
@@ -920,7 +921,7 @@ threshold.numeric <- function(data, value = 0, ...) {
 #------------------------------------------------------------------------------#
 threshold.intensity <- function(data, value = 0, ...) {
   mapped_data <- map_data(data)
-  mapped_data[["i"]] <- ifelse((mapped_data[["i"]] <= value), 0, 1)
+  mapped_data[["i"]] <- as.integer(mapped_data[["i"]] > value)
   if ("n" %in% colnames(mapped_data)) {
     mapped_data[["n"]] <- 1
   }

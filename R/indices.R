@@ -159,7 +159,7 @@ fisher.default <- function(x, flavor = c("count", "incidence"), n = NULL, ...) {
   call <- match.call() # TODO: Not yet used.
   stopifnot(is.numeric(x))
   flavor <- match.arg(flavor)
-  if (!is.null(n) && !any(is.na(n))) {
+  if (!is.null(n) && !anyNA(n)) {
     # Force "incidence" flavor if n is provided.
     flavor <- "incidence"
   }
@@ -173,7 +173,7 @@ fisher.default <- function(x, flavor = c("count", "incidence"), n = NULL, ...) {
       res <- v / m
     },
     "incidence" = {
-      stopifnot(!is.null(n) && !any(is.na(n)))
+      stopifnot(!is.null(n), !anyNA(n))
       n <- unique(n)
       if (length(n) != 1) {
         stop(
@@ -182,7 +182,7 @@ fisher.default <- function(x, flavor = c("count", "incidence"), n = NULL, ...) {
           call. = FALSE
         )
       }
-      if (!(n > 1)) {
+      if (n <= 1) {
         stop(
           "The number of individuals per sampling ",
           " unit ('n') must be > 1.",
@@ -292,7 +292,7 @@ morisita.default <- function(
   call <- match.call() # TODO: Not yet used.
   stopifnot(is.numeric(x))
   flavor <- match.arg(flavor)
-  if (!is.null(n) && !any(is.na(n))) {
+  if (!is.null(n) && !anyNA(n)) {
     # Force "incidence" flavor if n is provided.
     flavor <- "incidence"
   }
@@ -306,7 +306,7 @@ morisita.default <- function(
       # Do no more calculation.
     },
     "incidence" = {
-      stopifnot(!is.null(n) && !any(is.na(n)))
+      stopifnot(!is.null(n), !anyNA(n))
       n <- unique(n)
       if (length(n) != 1) {
         stop(
@@ -315,7 +315,7 @@ morisita.default <- function(
           call. = FALSE
         )
       }
-      if (!(n > 1)) {
+      if (n <= 1) {
         stop(
           "The number of individuals per sampling ",
           " unit ('n') must be > 1.",

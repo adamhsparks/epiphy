@@ -1,7 +1,6 @@
 #------------------------------------------------------------------------------#
 # Useful packages
 #------------------------------------------------------------------------------#
-library(magrittr)
 library(tidyverse)
 library(devtools)
 #options(stringsAsFactors = FALSE) # To use "standard" data frame, do noy use that.
@@ -34,7 +33,7 @@ generateGrid <- function(data, times) {
 }
 
 fillDis <- function(data, listVals) {
-  lapply(seq_len(length(listVals)), function(id) {
+  lapply(seq_along(listVals), function(id) {
     # ida: row-ids in data where (x, y) are also present in listVals[[id]]
     ida <- which(
       apply(select(data, x, y), 1, paste0, collapse = "_") %in%
@@ -178,7 +177,7 @@ use_data(arthropods)
 codling_moths <- read.csv("data-raw/codling_moths.csv", header = TRUE)
 
 coef <- 80 # Coef to convert arbitrary units into meters (m = coef * u.a.)
-codling_moths[, 1:2] %<>% multiply_by(coef)
+codling_moths[, 1:2] <- codling_moths[, 1:2] * coef
 
 with(codling_moths, plot(xm, ym, pch = NA))
 with(codling_moths, text(xm, ym, labels = i))

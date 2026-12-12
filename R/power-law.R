@@ -68,8 +68,10 @@ power_law <- function(data, log_base = exp(1), ...) {
     function(x) class(x)[[1L]],
     character(1L)
   ))
-  stopifnot(length(object_class) == 1)
-  stopifnot(object_class %in% c("count", "incidence"))
+  stopifnot(
+    length(object_class) == 1,
+    object_class %in% c("count", "incidence")
+  )
 
   # Perform power law analysis:
   switch(
@@ -182,11 +184,7 @@ summary.power_law <- function(object, ...) {
 #' @export
 #------------------------------------------------------------------------------#
 print.summary.power_law <- function(x, ...) {
-  res <- summary.lm(x$model, ...)
-  res$call <- x$call
-  res$coefficients <- x$coefficients
-  print(res)
-  invisible(res)
+  print_summary_lm(x, ...)
 }
 
 #------------------------------------------------------------------------------#
@@ -390,8 +388,10 @@ a2a.list <- function(
   ...
 ) {
   # Checks and variable allocation:
-  stopifnot(length(x) == 3)
-  stopifnot(all(c("slope", "n") %in% names(x)))
+  stopifnot(
+    length(x) == 3,
+    all(c("slope", "n") %in% names(x))
+  )
   cases <- c("Ai", "ai", "AI", "aI")
   from <- cases[cases %in% names(x)]
   stopifnot(length(from) == 1)

@@ -81,8 +81,11 @@ spatial_hier <- function(low, high) {
     function(x) class(x)[[1L]],
     character(1L)
   ))
-  stopifnot(length(object_class_low) == 1 && length(object_class_high) == 1)
-  stopifnot(object_class_low == object_class_high)
+  stopifnot(
+    length(object_class_low) == 1,
+    length(object_class_high) == 1,
+    object_class_low == object_class_high
+  )
   if (length(low) != length(high)) {
     stop("'low' and 'high' lengths differ.")
   }
@@ -113,7 +116,8 @@ spatial_hier <- function(low, high) {
   coord_obs <- data.frame(x = p_low, y = p_high)
   data <- cloglog(coord_obs) # TODO: Offer the possibility to use other log base
   data <- data[with(data, is.finite(x) & is.finite(y)), ]
-  if ((nr <- nrow(data)) < 1) {
+  nr <- nrow(data)
+  if (nr < 1) {
     stop("Too few finite cloglog data to perform a regression.")
   } else if (nr < 5) {
     warning(paste0(
@@ -183,11 +187,7 @@ summary.spatial_hier <- function(object, ...) {
 #' @export
 #------------------------------------------------------------------------------#
 print.summary.spatial_hier <- function(x, ...) {
-  res <- summary.lm(x$model, ...)
-  res$call <- x$call
-  res$coefficients <- x$coefficients
-  print(res)
-  invisible(res)
+  print_summary_lm(x, ...)
 }
 
 #------------------------------------------------------------------------------#

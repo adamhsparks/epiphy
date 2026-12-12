@@ -157,7 +157,7 @@ estimate_param <- function(
   # END NEW !!!
   # resFormula <- as.formula(paste0("~", deparse(expr)))
   coefs <- coef(model)
-  envir <- list2env(setNames(as.list(coefs), paste0("x", 1:length(coefs))))
+  envir <- list2env(setNames(as.list(coefs), paste0("x", seq_along(coefs))))
 
   res <- list()
   res$est <- eval(expr, envir)
@@ -280,7 +280,8 @@ fmt_init <- function(data, name, ..., bounds) {
   res <- do.call(
     rbind,
     lapply(setNames(name, name), function(val) {
-      if (!is.null(call <- dots[[val]])) {
+      call <- dots[[val]]
+      if (!is.null(call)) {
         names(call) <- c("", "lower", "start", "upper")
         res <- eval(call, envir = calling_env)
         # Checks:
@@ -290,7 +291,7 @@ fmt_init <- function(data, name, ..., bounds) {
         if (res["start"] > res["upper"]) {
           res["start"] <- res["upper"]
         }
-        if (!bounds) res["start"] else res
+        if (bounds) res else res["start"]
       }
     })
   )
@@ -360,13 +361,28 @@ get_std_named_df <- function(data, name) {
     # only in name)
     data
   } else {
-    stopifnot(all(sapply(data, is.numeric)))
-    stopifnot(is.character(name))
-    stopifnot(NCOL(data) == length(name))
+    stopifnot(
+      all(vapply(data, is.numeric, logical(1L))),
+      is.character(name),
+      NCOL(data) == length(name)
+    )
     # Coerce to data.frame if it is a vector for instance
     data <- data.frame(data)
-    setNames(data, name[1:ncol(data)])
+    setNames(data, name[seq_len(ncol(data))])
   }
+}
+
+#------------------------------------------------------------------------------#
+# Shared print method for summaries of linear models
+#' @keywords internal
+#' @noRd
+#------------------------------------------------------------------------------#
+print_summary_lm <- function(x, ...) {
+  res <- summary.lm(x$model, ...)
+  res$call <- x$call
+  res$coefficients <- x$coefficients
+  print(res)
+  invisible(res)
 }
 
 
@@ -458,7 +474,7 @@ sub2ind <- function(sub, .dim) {
   }
   ind <- apply(sub, 1L, function(coord) {
     sum(vapply(
-      seq_len(length(coord)),
+      seq_along(coord),
       function(k) {
         if (k == 1L) {
           x <- coord[k]

@@ -407,10 +407,8 @@ print.summary.fit_two_distr <- function(x, ...) {
 #------------------------------------------------------------------------------
 plot.fit_two_distr <- function(x, ..., breaks = NULL) {
   if (!is.null(breaks)) {
-    stopifnot(is.numeric(breaks))
-    stopifnot(is.wholenumber(breaks))
-    stopifnot(breaks > 0)
-    fac <- rep(0:ceiling(nrow(x$freq) / breaks), each = breaks)[1:nrow(x$freq)]
+    stopifnot(is.numeric(breaks), is.wholenumber(breaks), breaks > 0)
+    fac <- rep(0:ceiling(nrow(x$freq) / breaks), each = breaks)[seq_len(nrow(x$freq))]
     tmp <- split(x$freq, fac, drop = TRUE)
     x$freq <- do.call(
       rbind,

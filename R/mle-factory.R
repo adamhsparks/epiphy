@@ -131,8 +131,9 @@ smle.default <- function(data, f, param_init, max = TRUE, ...) {
         param_init <- as.data.frame(param_init)
       }
       get_named_col <- function(x, name) {
-        if (!is.null(col <- x[[name]])) {
-          setNames(x[[name]], rownames(x))
+        col <- x[[name]]
+        if (!is.null(col)) {
+          setNames(col, rownames(x))
         } else {
           NULL
         } # Works, return NULL in a list => nothing happen
@@ -189,8 +190,10 @@ smle.default <- function(data, f, param_init, max = TRUE, ...) {
     )
   )
   # Perform the optimization itself:
-  out <- NULL
-  try(out <- do.call(optim, dots), silent = TRUE)
+  out <- try(do.call(optim, dots), silent = TRUE)
+  if (inherits(out, "try-error")) {
+    out <- NULL
+  }
   if (!is.null(out)) {
     coef <- out$par
     # vcov: Estimator of the asymptotic covariance matrix (Fisher info,
@@ -280,7 +283,8 @@ logLik.smle <- function(object, ...) {
   # To get the (log-)likelihood, do not forget the minus when it was
   # a minimization problem (optim default):
   val <- -object$full_output$value
-  if (!is.null(fnscale <- object$full_input$control$fnscale)) {
+  fnscale <- object$full_input$control$fnscale
+  if (!is.null(fnscale)) {
     if (fnscale < 0) {
       val <- object$full_output$value
     }
@@ -297,7 +301,7 @@ print.smle <- function(x, ...) {
   if (is.null(x$full_output)) {
     cat("Maximum likelihood procedure did not succeed.\n")
   } else {
-    invisible(lapply(seq_len(length(x$coef)), function(i1) {
+    invisible(lapply(seq_along(x$coef), function(i1) {
       cat(
         names(coef(x))[i1],
         ": ",
