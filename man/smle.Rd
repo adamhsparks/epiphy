@@ -49,7 +49,7 @@ components:
 \description{
 By default, this function performs a maximum likelihood estimation for one or
 several parameters, but it can be used for any other optimization problems.
-The interface is intented to be rather simple while allowing more advanced
+The interface is intended to be rather simple while allowing more advanced
 parametrizations.
 }
 \details{

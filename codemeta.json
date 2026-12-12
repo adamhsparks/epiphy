@@ -259,7 +259,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "2322.062KB",
+  "fileSize": "2322.06KB",
   "releaseNotes": "https://github.com/chgigot/epiphy/blob/main/NEWS.md",
   "readme": "https://github.com/chgigot/epiphy/blob/master/README.md",
   "contIntegration": "https://github.com/chgigot/epiphy/actions/workflows/R-CMD-check.yaml"

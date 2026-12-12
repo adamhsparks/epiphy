@@ -344,7 +344,7 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
 #'                             mapping(x = x, y = y, t = t, i = i, n = n))
 #' identical(my_incidence_1, my_incidence_2)
 #'
-#' # Explicite call: Otherwise, the variable mapping need to be specified, at
+#' # Explicit call: Otherwise, the variable mapping need to be specified, at
 #' # least for column names that do not correspond to default names.
 #' colnames(aphids) # Returns c("xm", "ym", "i")
 #' my_count_1 <- count(aphids, mapping(x = xm, y = ym, i = i))
