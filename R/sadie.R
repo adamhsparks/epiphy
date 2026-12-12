@@ -561,6 +561,7 @@ wrap_transport <- function(
 #------------------------------------------------------------------------------#
 #' @method as.matrix transport
 #------------------------------------------------------------------------------#
+#' @exportS3Method
 as.matrix.transport <- function(x, ...) {
   dim_mat <- list(...)[[1]]
   as_matrix_transport(x, dim_mat)

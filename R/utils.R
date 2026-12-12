@@ -282,8 +282,12 @@ fmt_init <- function(data, name, ..., bounds) {
         names(call) <- c("", "lower", "start", "upper")
         res <- eval(call, envir = calling_env)
         # Checks:
-        if (res["start"] < res["lower"]) res["start"] <- res["lower"]
-        if (res["start"] > res["upper"]) res["start"] <- res["upper"]
+        if (res["start"] < res["lower"]) {
+          res["start"] <- res["lower"]
+        }
+        if (res["start"] > res["upper"]) {
+          res["start"] <- res["upper"]
+        }
         if (!bounds) res["start"] else res
       }
     })
@@ -309,7 +313,9 @@ chisq.test2 <- function(x, p, n_est, df, rescale.p = FALSE, ...) {
     if (!missing(n_est) && !missing(df)) {
       stop("n_est or df must be provided, not both at the same time.")
     }
-    if (!missing(n_est)) df <- length(x) - n_est - 1
+    if (!missing(n_est)) {
+      df <- length(x) - n_est - 1
+    }
     n <- sum(x)
     if (abs(sum(p) - 1) > sqrt(.Machine$double.eps)) {
       if (rescale.p) p <- p / sum(p) else stop("Probabilities must sum to 1.")
@@ -321,7 +327,9 @@ chisq.test2 <- function(x, p, n_est, df, rescale.p = FALSE, ...) {
     names(statistic) <- "X-squared"
     names(df) <- "df"
     names(E) <- names(x)
-    if (any(E < 5)) warning("Chi-squared approximation may be incorrect.")
+    if (any(E < 5)) {
+      warning("Chi-squared approximation may be incorrect.")
+    }
     structure(
       list(
         statistic = statistic,
@@ -371,6 +379,7 @@ as.long.data.frame <- function(x, ...) UseMethod("as.long.data.frame")
 #------------------------------------------------------------------------------#
 #' @method as.long.data.frame matrix
 #------------------------------------------------------------------------------#
+#' @exportS3Method
 as.long.data.frame.matrix <- function(x, col_names = c("x", "y", "z"), ...) {
   id <- c(TRUE, TRUE)
   if (!is.null(dimnames(x))) {
@@ -449,8 +458,11 @@ sub2ind <- function(sub, .dim) {
     sum(vapply(
       seq_len(length(coord)),
       function(k) {
-        if (k == 1L) x <- coord[k] else
+        if (k == 1L) {
+          x <- coord[k]
+        } else {
           x <- (coord[k] - 1L) * prod(.dim[1L:(k - 1L)])
+        }
         x
       },
       numeric(1L)

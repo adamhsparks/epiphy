@@ -152,6 +152,7 @@ print.agg_index <- function(x, ...) {
 fisher <- function(x, ...) UseMethod("fisher")
 
 #------------------------------------------------------------------------------#
+#' @exportS3Method
 fisher.default <- function(x, flavor = c("count", "incidence"), n = NULL, ...) {
   # TODO: Think about the revisited version (section 9.4.6, page 244, Madden
   # et al, 2007), Incidence: D = s_y^2 / s_{bin}^2
@@ -174,18 +175,20 @@ fisher.default <- function(x, flavor = c("count", "incidence"), n = NULL, ...) {
     "incidence" = {
       stopifnot(!is.null(n) && !any(is.na(n)))
       n <- unique(n)
-      if (length(n) != 1)
+      if (length(n) != 1) {
         stop(
           "Current implementation only deals ",
           "with equal size sampling units.",
           call. = FALSE
         )
-      if (!(n > 1))
+      }
+      if (!(n > 1)) {
         stop(
           "The number of individuals per sampling ",
           " unit ('n') must be > 1.",
           call. = FALSE
         )
+      }
       stopifnot(all(x <= n))
       m <- mean(x / n)
       v <- var(x / n)
@@ -211,11 +214,13 @@ fisher.default <- function(x, flavor = c("count", "incidence"), n = NULL, ...) {
 }
 
 #------------------------------------------------------------------------------#
+#' @export
 fisher.count <- function(x, ...) {
   fisher.default(map_data(x)[["i"]], flavor = "count")
 }
 
 #------------------------------------------------------------------------------#
+#' @export
 fisher.incidence <- function(x, ...) {
   mapped_data <- map_data(x)
   fisher.default(
@@ -228,9 +233,11 @@ fisher.incidence <- function(x, ...) {
 #------------------------------------------------------------------------------#
 # Lloyd's index of patchiness.
 #------------------------------------------------------------------------------#
+#' @export
 lloyd <- function(x, type, ...) UseMethod("lloyd")
 
 #------------------------------------------------------------------------------#
+#' @exportS3Method
 lloyd.default <- function(x, type = c("patchiness", "mean-crowding"), ...) {
   call <- match.call() # TODO: Not yet used.
   stopifnot(is.numeric(x))
@@ -263,6 +270,7 @@ lloyd.default <- function(x, type = c("patchiness", "mean-crowding"), ...) {
 }
 
 #------------------------------------------------------------------------------#
+#' @export
 lloyd.count <- function(x, type = c("patchiness", "mean-crowding"), ...) {
   lloyd.default(map_data(x)[["i"]], type = type, ...)
 }
@@ -270,9 +278,11 @@ lloyd.count <- function(x, type = c("patchiness", "mean-crowding"), ...) {
 #------------------------------------------------------------------------------#
 # Morisita's coefficient of dispersion.
 #------------------------------------------------------------------------------#
+#' @export
 morisita <- function(x, ...) UseMethod("morisita")
 
 #------------------------------------------------------------------------------#
+#' @export
 morisita.default <- function(
   x,
   flavor = c("count", "incidence"),
@@ -298,18 +308,20 @@ morisita.default <- function(
     "incidence" = {
       stopifnot(!is.null(n) && !any(is.na(n)))
       n <- unique(n)
-      if (length(n) != 1)
+      if (length(n) != 1) {
         stop(
           "Current implementation only deals ",
           "with equal size sampling units.",
           call. = FALSE
         )
-      if (!(n > 1))
+      }
+      if (!(n > 1)) {
         stop(
           "The number of individuals per sampling ",
           " unit ('n') must be > 1.",
           call. = FALSE
         )
+      }
       stopifnot(all(x <= n))
       res <- res * (n - 1 / N) / (n - 1)
     }
@@ -327,11 +339,13 @@ morisita.default <- function(
 }
 
 #------------------------------------------------------------------------------#
+#' @exportS3Method
 morisita.count <- function(x, ...) {
   morisita.default(map_data(x)[["i"]], flavor = "count")
 }
 
 #------------------------------------------------------------------------------#
+#' @exportS3Method
 morisita.incidence <- function(x, ...) {
   mapped_data <- map_data(x)
   morisita.default(
