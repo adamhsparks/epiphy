@@ -28,7 +28,7 @@ NULL
 #' @param random Distribution to describe random patterns.
 #' @param aggregated Distribution to describe aggregated patterns.
 #' @param n_est Number of estimated parameters for both distributions.
-#' @param ... Additional arguments to be passed to other methods.
+#' @inheritParams epiphy-params
 #'
 #' @returns
 #' An object of class \code{fit_two_distr}, which is a list containing at least
@@ -243,10 +243,10 @@ fit_two_distr.incidence <- function(
   N <- nrow(mapped_data)
   n <- unique(mapped_data[["n"]])
   if (length(n) != 1)
-    stop(paste0(
+    stop(
       "Current implementation only deals ",
       "with equal size sampling units."
-    ))
+    )
   #--------------------------------------------------------------------------#
   # Try to fit two distributions:
   res <- fit_two_distr.default(

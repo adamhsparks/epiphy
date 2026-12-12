@@ -26,7 +26,7 @@
 #' @param threads Number of threads to perform the computations.
 #' @param method Method for the transportation algorithm.
 #' @param verbose Explain what is being done (TRUE by default).
-#' @param ... Additional arguments to be passed to other methods.
+#' @inheritParams epiphy-params
 #'
 #' @returns A \code{sadie} object.
 #'
@@ -312,6 +312,7 @@ print.sadie <- function(x, ...) {
     ")\n\n",
     sep = ""
   )
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#
@@ -360,6 +361,7 @@ print.summary.sadie <- function(x, ...) {
     cat("Fixed seed: ", x$seed, "\n", sep = "")
   }
   cat("\n")
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#

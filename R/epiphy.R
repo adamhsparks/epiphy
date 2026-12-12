@@ -40,6 +40,16 @@
 ## usethis namespace: end
 NULL
 
+#------------------------------------------------------------------------------#
+#' Shared parameter documentation
+#'
+#' @param ... Additional arguments to be passed to other methods.
+#'
+#' @keywords internal
+#' @name epiphy-params
+#------------------------------------------------------------------------------#
+NULL
+
 
 # TODO: Needed for checking process...
 utils::globalVariables(c(

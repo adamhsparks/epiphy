@@ -33,7 +33,7 @@ generateGrid <- function(data, times) {
 }
 
 fillDis <- function(data, listVals) {
-  lapply(seq_along(listVals), function(id) {
+  for (id in seq_along(listVals)) {
     # ida: row-ids in data where (x, y) are also present in listVals[[id]]
     ida <- which(
       apply(select(data, x, y), 1, paste0, collapse = "_") %in%
@@ -41,8 +41,8 @@ fillDis <- function(data, listVals) {
     )
     # idb: row-ids in data where t >= id
     idb <- which(data$t >= id)
-    data[intersect(ida, idb), ]$i <<- 1 # Here, 1 means diseased (0: healthy)
-  })
+    data$i[intersect(ida, idb)] <- 1 # Here, 1 means diseased (0: healthy)
+  }
   data
 }
 

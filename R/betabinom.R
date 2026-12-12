@@ -70,13 +70,11 @@ dbetabinom <- function(x, size, prob, theta, shape1, shape2, log = FALSE) {
   if (!all(int)) {
     call <- match.call()
     warning(
-      paste0(
-        "In ",
-        deparse(call),
-        " : non-integer x = ",
-        eval(call$x)[!int],
-        "\n"
-      ),
+      "In ",
+      deparse(call),
+      " : non-integer x = ",
+      eval(call$x)[!int],
+      "\n",
       call. = FALSE
     )
   }

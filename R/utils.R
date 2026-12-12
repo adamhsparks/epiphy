@@ -83,10 +83,10 @@ llrtest <- function(random, aggregated) {
   llval_random <- logLik(random)
   llval_aggregated <- logLik(aggregated)
   if (llval_aggregated < llval_random) {
-    warning(paste0(
+    warning(
       "logLik value is lower for aggregated model than for ",
       "random model.\nCheck function arguments."
-    ))
+    )
   }
   value <- 2 * (llval_aggregated[[1]] - llval_random[[1]]) # [[1]] (or [1]) to only keep the ll value (not attributes)
   df <- attr(llval_aggregated, "df") - attr(llval_random, "df") # Should be 1
@@ -382,7 +382,7 @@ print_summary_lm <- function(x, ...) {
   res$call <- x$call
   res$coefficients <- x$coefficients
   print(res)
-  invisible(res)
+  invisible(x)
 }
 
 

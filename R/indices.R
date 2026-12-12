@@ -60,7 +60,7 @@ NULL
 #'     the "incidence" flavor is calculated whatever the value of \code{flavor}.
 #'     Note that current implementation only deals with equal size sampling
 #'     units.
-#' @param ... Additional arguments to be passed to other methods.
+#' @inheritParams epiphy-params
 #'
 #' @returns
 #' An object of class \code{agg_index}, which is a list containing the following
@@ -144,6 +144,7 @@ print.agg_index <- function(x, ...) {
     cat("(Version for ", x$flavor, " data)\n", sep = "")
   }
   cat(formatC(x$index), "\n", sep = "")
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#
@@ -252,7 +253,7 @@ lloyd.default <- function(x, type = c("patchiness", "mean-crowding"), ...) {
       name <- "Lloyd's index of patchiness"
       res <- mc / m
     },
-    "mean-crowdin" = {
+    "mean-crowding" = {
       name <- "Lloyd's mean crowding"
       res <- mc
     }

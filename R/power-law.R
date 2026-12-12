@@ -24,7 +24,7 @@ NULL
 #' @param data A list of \code{intensity} objects (\code{count} or
 #'     \code{incidence} objects).
 #' @param log_base Logarithm base to be used.
-#' @param ... Additional arguments to be passed to other methods.
+#' @inheritParams epiphy-params
 #'
 #' @return A \code{power_law} object.
 #'
@@ -291,7 +291,7 @@ plot.power_law <- function(
 #'     "aI").
 #' @param slope Slope parameter.
 #' @param n Number of individuals per sampling unit.
-#' @param ... Additional arguments to be passed to other methods.
+#' @inheritParams epiphy-params
 #'
 #' @returns A numeric vector.
 #'
@@ -407,4 +407,7 @@ a2a.list <- function(
 #------------------------------------------------------------------------------#
 #' @export
 #------------------------------------------------------------------------------#
-print.a2a <- function(x, ...) cat(x, "\n", sep = "")
+print.a2a <- function(x, ...) {
+  cat(x, "\n", sep = "")
+  invisible(x)
+}

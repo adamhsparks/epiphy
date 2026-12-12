@@ -313,6 +313,7 @@ print.smle <- function(x, ...) {
       )
     }))
   }
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#
@@ -337,6 +338,7 @@ print.summary.smle <- function(x, ...) {
   cat("\nCoefficients:\n")
   printCoefmat(x$cmat)
   # cat("\n-2 log L:", x@m2logL, "\n")
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#

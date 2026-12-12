@@ -24,9 +24,6 @@ NULL
 #'
 #' @param ... One or more unquoted expressions separated by commas.
 #' @param x Vector of one or more character strings.
-#' @param data An \code{intensity} object.
-#' @param mapping A \code{mapping} object.
-#' @param keep_only_std Keep only standard variables.
 #'
 #' @returns A list of mapped names.
 #'
@@ -125,7 +122,7 @@ unmap_data <- function(mapped_data, source_object) {
     lapply(rev_mapping, eval, envir = mapped_data, enclos = NULL),
     stringsAsFactors = FALSE
   )
-  class(
+  structure(
     list(
       data = data,
       mapping = source_object$mapping,
@@ -227,7 +224,7 @@ init_intensity <- function(data, mapping, keep_only_std, type) {
 
   #--------------------------------------------------------------------------#
   # Return an "intensity" object
-  class(
+  structure(
     list(data = data, mapping = mapping, struct = struct),
     class = c(type, "intensity")
   )
@@ -681,10 +678,10 @@ clump.intensity <- function(
   #non_obs_names <- unname(unlist(object$struct[c("space", "time")]))
   non_obs_names <- colnames_mapped_data[!(colnames_mapped_data %in% obs_names)] # because of if keep_only_std = FALSE
   if (!all(names(unit_size) %in% non_obs_names)) {
-    stop(paste0(
+    stop(
       "All unit_size names must exist in mapped data ",
       "(non-observational types)."
-    ))
+    )
   }
 
   #--------------------------------------------------------------------------#
@@ -706,11 +703,11 @@ clump.intensity <- function(
   # Manage uncomplete non-observational cases
   complete_non_obs_cases <- complete.cases(mapped_data[, non_obs_names])
   if (!all(complete_non_obs_cases)) {
-    warning(paste0(
+    warning(
       "To get even clumps of individuals, a total of ",
       sum(!complete_non_obs_cases),
       " source sampling units were dropped."
-    ))
+    )
   }
   mapped_data <- mapped_data[complete_non_obs_cases, ]
 
@@ -805,10 +802,10 @@ split.intensity <- function(x, f, drop = FALSE, ..., by, unit_size) {
       !(colnames_mapped_data %in% obs_names)
     ] # because of if keep_only_std = FALSE
     if (!all(names(unit_size) %in% non_obs_names)) {
-      stop(paste0(
+      stop(
         "All unit_size names must exist in mapped data ",
         "(non-observational types)."
-      ))
+      )
     }
 
     #--------------------------------------------------------------------------#
@@ -816,27 +813,27 @@ split.intensity <- function(x, f, drop = FALSE, ..., by, unit_size) {
 
     # TODO : Gérer aussi le cas du zér0 !!!
     # exemple avec incidence(hop_viruses$HpLV, mapping(x=xm,y=ym))
-    invisible(lapply(seq_along(unit_size), function(i1) {
+    for (i1 in seq_along(unit_size)) {
       id <- names(unit_size)[i1]
       tmp <- ceiling(mapped_data[[id]] / unit_size[[id]])
       if (length(unique(table(tmp))) > 1) {
         tmp[tmp == max(tmp)] <- NA
       }
       ## TODO: BEG NEW
-      mapped_data[[paste0("tmp_", id)]] <<- mapped_data[[id]]
+      mapped_data[[paste0("tmp_", id)]] <- mapped_data[[id]]
       ## TODO: END NEW
-      mapped_data[[id]] <<- tmp # mapped_data remains a data frame here.
-    }))
+      mapped_data[[id]] <- tmp # mapped_data remains a data frame here.
+    }
 
     #--------------------------------------------------------------------------#
     # Manage uncomplete non-observational cases
     complete_non_obs_cases <- complete.cases(mapped_data[, non_obs_names])
     if (!all(complete_non_obs_cases)) {
-      warning(paste0(
+      warning(
         "To get even clumps of individuals, a total of ",
         sum(!complete_non_obs_cases),
         " source sampling units were dropped."
-      ))
+      )
     }
     mapped_data <- mapped_data[complete_non_obs_cases, ]
 
@@ -854,13 +851,12 @@ split.intensity <- function(x, f, drop = FALSE, ..., by, unit_size) {
     #--------------------------------------------------------------------------#
     # Rename the variables ## TODO: NEW
     split_data <- lapply(split_data, function(sub_data) {
-      colnames_sub_data <- colnames(sub_data)
-      tmp_vars <- colnames_sub_data[grep("tmp_", colnames_sub_data, fixed = TRUE)]
-      lapply(tmp_vars, function(tmp_var) {
+      tmp_vars <- grep("tmp_", colnames(sub_data), fixed = TRUE, value = TRUE)
+      for (tmp_var in tmp_vars) {
         new_var <- sub("tmp_", "", tmp_var, fixed = TRUE)
-        sub_data[[new_var]] <<- sub_data[[tmp_var]]
-        sub_data[[tmp_var]] <<- NULL
-      })
+        sub_data[[new_var]] <- sub_data[[tmp_var]]
+        sub_data[[tmp_var]] <- NULL
+      }
       sub_data
     })
   }
@@ -893,7 +889,7 @@ split.intensity <- function(x, f, drop = FALSE, ..., by, unit_size) {
 #' @param data A numeric vector or an \code{\link{intensity}} object.
 #' @param value All the intensity values lower or equal to this value  are set
 #'     to 0. The other values are set to 1.
-#' @param ... Additional arguments to be passed to other methods.
+#' @inheritParams epiphy-params
 #'
 #' @return A numeric vector or an \code{\link{intensity}} object.
 #'

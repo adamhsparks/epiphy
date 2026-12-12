@@ -24,7 +24,7 @@
 #' @param nperm Number of random permutations to assess probabilities.
 #' @param threads Number of threads to perform the computations.
 #' @param verbose Explain what is being done (TRUE by default).
-#' @param ... Additional arguments to be passed to other methods.
+#' @inheritParams epiphy-params
 #'
 #' @returns
 #' An object of class \code{mapcomp}, which is a list containing the following
@@ -264,6 +264,7 @@ print.mapcomp <- function(x, ...) {
     ")\n\n",
     sep = ""
   )
+  invisible(x)
 }
 
 #------------------------------------------------------------------------------#

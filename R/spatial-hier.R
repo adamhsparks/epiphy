@@ -102,10 +102,10 @@ spatial_hier <- function(low, high) {
   n_low <- mean(vapply(data_low, function(obj) mean(obj$n), numeric(1L)))
   n_high <- mean(vapply(data_high, function(obj) mean(obj$n), numeric(1L)))
   if (n_high != 1) {
-    stop(paste0(
+    stop(
       "Number of individuals per sampling units for 'high' must ",
       "be equal to 1."
-    ))
+    )
   }
 
   # Compute mean p for each data set:
@@ -120,12 +120,12 @@ spatial_hier <- function(low, high) {
   if (nr < 1) {
     stop("Too few finite cloglog data to perform a regression.")
   } else if (nr < 5) {
-    warning(paste0(
+    warning(
       "Only ",
       nr,
       " cloglog data points were used to ",
       "perform the regression."
-    ))
+    )
   }
   model <- lm(y ~ offset(x), data = data)
   # ^ is the same as lm((y - x) ~ 1, ...), i.e. we just look for an intercept.
@@ -186,9 +186,8 @@ summary.spatial_hier <- function(object, ...) {
 #' @method print summary.spatial_hier
 #' @export
 #------------------------------------------------------------------------------#
-print.summary.spatial_hier <- function(x, ...) {
-  print_summary_lm(x, ...)
-}
+# Shares the same implementation as print.summary.power_law.
+print.summary.spatial_hier <- print.summary.power_law
 
 #------------------------------------------------------------------------------#
 #' @export

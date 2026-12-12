@@ -16,12 +16,6 @@ remap(data, mapping, keep_only_std = TRUE)
 \item{...}{One or more unquoted expressions separated by commas.}
 
 \item{x}{Vector of one or more character strings.}
-
-\item{data}{An \code{intensity} object.}
-
-\item{mapping}{A \code{mapping} object.}
-
-\item{keep_only_std}{Keep only standard variables.}
 }
 \value{
 A list of mapped names.
