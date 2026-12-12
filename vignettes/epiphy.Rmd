@@ -71,7 +71,6 @@ This means that they will not occupy any memory until you use them.
 ```{r}
 #| label: load_data_sets
 
-library(epiphy)
 str(arthropods)
 str(tomato_tswv$field_1929)
 ```
@@ -184,7 +183,7 @@ The index of aggregation for `incidence` data is calculated by default when the 
 ```{r}
 #| label: agg_idx
 
-(inc9_t1_idx <- agg_index(inc9_t1))
+print(inc9_t1_idx <- agg_index(inc9_t1))
 ```
 
 If this function is called with `count` data, the corresponding version of this index (also called Fisher's index of aggregation) is calculated.
@@ -359,14 +358,16 @@ Using the package **magrittr**, you can pipe the analyses as in the following ex
 #| warning: false
 
 library(epiphy)
-library(magrittr)
 
-incidence(tomato_tswv$field_1929) %>%
-  split(by = "t") %>%
-  getElement(1) %>% # To keep the first assessment time.
-  clump(unit_size = c(x = 3, y = 3)) %>%
-  fit_two_distr() %T>%
-  plot() %>%
+incidence(tomato_tswv$field_1929) |>
+  split(by = "t") |>
+  getElement(1) |> # To keep the first assessment time.
+  clump(unit_size = c(x = 3, y = 3)) |>
+  fit_two_distr() |>
+  (\(fit) {
+    plot(fit)
+    fit
+  })() |>
   summary()
 ```
 
@@ -391,19 +392,20 @@ Here is another example:
 #| label: pipes2
 #| warning: false
 
-count(arthropods) %>%
-  clump(unit_size = c(x = 3, y = 3)) %>%
-  split(by = "t") %>%
-  lapply(agg_index) %T>%
-  (function(x) {
+count(arthropods) |>
+  clump(unit_size = c(x = 3, y = 3)) |>
+  split(by = "t") |>
+  lapply(agg_index) |>
+  (\(x) {
     plot(
-      vapply(x, function(xx) xx$index, numeric(1L)),
+      vapply(x, \(xx) xx$index, numeric(1L)),
       type = "b",
       xlab = "Observation sequence",
       ylab = "Aggregation index"
     )
-  }) %>%
-  vapply(function(x) chisq.test(x)$p.value, numeric(1L))
+    x
+  })() |>
+  vapply(\(x) chisq.test(x)$p.value, numeric(1L))
 ```
 
 ## References
